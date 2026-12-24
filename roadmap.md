@@ -1,6 +1,6 @@
 # Roadmap
 
-- [x] Tela do Livro de Produção (tabela, ranking semanal, resumo) com dados de demonstração
-- [ ] Salvar integrantes e produção semanal no Lovable Cloud
-- [ ] Login de vários gerentes (cada um com sua conta, todos editam o mesmo livro; só gerentes liberados entram)
+- [x] Tela do Livro de Produção (tabela, ranking semanal, resumo)
+- [x] Salvar integrantes e produção semanal no Lovable Cloud
+- [x] Login de vários gerentes (primeira conta é administradora e libera as demais)
 - [ ] Incorporar as regras do PDF do gerente (aguardando o usuário reenviar o arquivo)

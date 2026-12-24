@@ -46,7 +46,7 @@ function TrocarSenha() {
     setEnviando(false);
     if (error) return setErro("Não foi possível trocar a senha. Use uma senha mais forte ou peça um novo link.");
     toast.success("Senha trocada");
-    await navigate({ to: "/" });
+    await navigate({ to: "/livro" });
   }
 
   return (
@@ -55,7 +55,7 @@ function TrocarSenha() {
       {pronto === false ? (
         <p className="mt-4 text-sm text-muted-foreground">
           Este link não é válido ou já expirou.{" "}
-          <Link to="/" className="text-primary hover:underline">
+          <Link to="/auth" className="text-primary hover:underline">
             Voltar ao livro
           </Link>{" "}
           e pedir um novo em “Esqueci minha senha”.

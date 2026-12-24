@@ -31,4 +31,4 @@ use the editor.
 
 ## Livro de Produção
 - Data access goes through the browser Supabase client in `src/lib/livro-dados.ts`, protected by RLS (`is_manager`, `has_role`); why: the app is a single signed-in screen, so no server functions are needed.
-- `/` renders sign-in, the pending-approval screen or the book inline from `useAcesso`; why: the app has no public page, so there is no `_authenticated` layout.
+- `/` redirects to `/livro` under `_authenticated/`; sign-in is `/auth`; why: the app has no public page and the session is browser-only.

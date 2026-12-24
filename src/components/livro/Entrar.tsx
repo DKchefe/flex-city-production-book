@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lovable } from "@/integrations/lovable/index";
+import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 
 type Modo = "entrar" | "criar" | "recuperar";
@@ -42,7 +42,7 @@ export function Entrar() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password: senha,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: `${window.location.origin}/auth` },
         });
         if (error) setErro("Não foi possível criar a conta. Confira o e-mail e use uma senha mais forte.");
         else if (!data.session) setAviso("Conta criada. Abra o link que enviamos ao seu e-mail para confirmar.");
@@ -60,7 +60,7 @@ export function Entrar() {
 
   async function google() {
     const resultado = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}/auth`,
     });
     if (resultado.error) toast.error("Não foi possível entrar com o Google.");
   }
