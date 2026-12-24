@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Livro de Produção
+- Data access goes through the browser Supabase client in `src/lib/livro-dados.ts`, protected by RLS (`is_manager`, `has_role`); why: the app is a single signed-in screen, so no server functions are needed.
+- `/` renders sign-in, the pending-approval screen or the book inline from `useAcesso`; why: the app has no public page, so there is no `_authenticated` layout.
