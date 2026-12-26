@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   User,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,14 +28,6 @@ import { PromocaoTab } from "@/components/berlin/PromocaoTab";
 import { Livro } from "@/components/livro/Livro";
 import { SolicitarVinculo } from "@/components/livro/SolicitarVinculo";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { rotuloPapel, type AcessoLivro } from "@/lib/acesso";
 import {
@@ -216,47 +209,18 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex w-full items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Abrir menu" title="Abrir menu">
-                  <Menu className="size-4" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-64 overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Menu</SheetTitle>
-                  <SheetDescription className="sr-only">Escolha uma aba</SheetDescription>
-                </SheetHeader>
-                <nav aria-label="Navegação principal" className="mt-4 flex flex-col gap-1">
-                  {abas.map((aba) => {
-                    const Icone = aba.icone;
-                    const ativa = abaAtiva === aba.id;
-                    return (
-                      <button
-                        key={aba.id}
-                        type="button"
-                        onClick={() => {
-                          irAba(aba.id);
-                          setMenuAberto(false);
-                        }}
-                        aria-current={ativa ? "page" : undefined}
-                        className={cn(
-                          "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                          ativa
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                        )}
-                      >
-                        <Icone className="size-4" />
-                        {aba.rotulo}
-                      </button>
-                    );
-                  })}
-                </nav>
-              </SheetContent>
-            </Sheet>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={menuAberto}
+              aria-controls="menu-lateral"
+              onClick={() => setMenuAberto((aberto) => !aberto)}
+            >
+              {menuAberto ? <X className="size-4" /> : <Menu className="size-4" />}
+            </Button>
             <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-gold/40 bg-primary font-display text-xl font-bold leading-none text-gold">
               B
             </div>
@@ -284,73 +248,109 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-        {abaAtiva === "inicio" && (
-          <InicioTab
-            acesso={acesso}
-            email={email}
-            semana={semana}
-            semanaAtual={semanaAtual}
-            membros={livro.data ?? []}
-            carregando={livro.isPending || livro.isFetching}
-            onSemana={irSemana}
-            onAnterior={() => irSemana(moverSemana(semana, -1))}
-            onProxima={() => irSemana(moverSemana(semana, 1))}
-            onIrAba={irAba}
-          />
+      <div className="flex items-start">
+        {menuAberto && (
+          <aside
+            id="menu-lateral"
+            className="fixed bottom-0 left-0 top-[4.25rem] z-20 w-60 shrink-0 overflow-y-auto border-r border-border bg-card shadow-lg md:sticky md:h-[calc(100vh-4.25rem)] md:shadow-none"
+          >
+            <nav aria-label="Navegação principal" className="flex flex-col gap-1 p-3">
+              {abas.map((aba) => {
+                const Icone = aba.icone;
+                const ativa = abaAtiva === aba.id;
+                return (
+                  <button
+                    key={aba.id}
+                    type="button"
+                    onClick={() => {
+                      irAba(aba.id);
+                      setMenuAberto(false);
+                    }}
+                    aria-current={ativa ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                      ativa
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <Icone className="size-4" />
+                    {aba.rotulo}
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
         )}
 
-        {abaAtiva === "caderno" && (
-          <Livro
-            semana={semana}
-            semanaAtual={semanaAtual}
-            membros={livro.data ?? []}
-            acesso={acesso}
-            responsaveis={responsaveis.data ?? []}
-            aviso={
-              livro.isError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  Não foi possível carregar o caderno. Recarregue a página.
-                </p>
-              ) : livro.isPending ? (
-                <p className="text-sm text-muted-foreground">Carregando o caderno…</p>
-              ) : null
-            }
-            onSemana={irSemana}
-            onAnterior={() => irSemana(moverSemana(semana, -1))}
-            onProxima={() => irSemana(moverSemana(semana, 1))}
-            onSalvar={async (id, valores) => {
-              const hoje = hojeISO();
-              await salvar.mutateAsync({
-                id,
-                semana,
-                valores,
-                incluirMetadados: acesso.admin,
-                entrada: semana === semanaAtual || semana > hoje ? hoje : semana,
-              });
-              toast.success(id ? "Registro atualizado" : "Integrante adicionado");
-            }}
-            onSituacao={(id, nova) => situacao.mutate({ id, semana, situacao: nova })}
-            onRemover={(id) => remover.mutate(id)}
-          />
-        )}
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+          {abaAtiva === "inicio" && (
+            <InicioTab
+              acesso={acesso}
+              email={email}
+              semana={semana}
+              semanaAtual={semanaAtual}
+              membros={livro.data ?? []}
+              carregando={livro.isPending || livro.isFetching}
+              onSemana={irSemana}
+              onAnterior={() => irSemana(moverSemana(semana, -1))}
+              onProxima={() => irSemana(moverSemana(semana, 1))}
+              onIrAba={irAba}
+            />
+          )}
 
-        {abaAtiva === "eventos" && <EventosTab acesso={acesso} />}
+          {abaAtiva === "caderno" && (
+            <Livro
+              semana={semana}
+              semanaAtual={semanaAtual}
+              membros={livro.data ?? []}
+              acesso={acesso}
+              responsaveis={responsaveis.data ?? []}
+              aviso={
+                livro.isError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar o caderno. Recarregue a página.
+                  </p>
+                ) : livro.isPending ? (
+                  <p className="text-sm text-muted-foreground">Carregando o caderno…</p>
+                ) : null
+              }
+              onSemana={irSemana}
+              onAnterior={() => irSemana(moverSemana(semana, -1))}
+              onProxima={() => irSemana(moverSemana(semana, 1))}
+              onSalvar={async (id, valores) => {
+                const hoje = hojeISO();
+                await salvar.mutateAsync({
+                  id,
+                  semana,
+                  valores,
+                  incluirMetadados: acesso.admin,
+                  entrada: semana === semanaAtual || semana > hoje ? hoje : semana,
+                });
+                toast.success(id ? "Registro atualizado" : "Integrante adicionado");
+              }}
+              onSituacao={(id, nova) => situacao.mutate({ id, semana, situacao: nova })}
+              onRemover={(id) => remover.mutate(id)}
+            />
+          )}
 
-        {abaAtiva === "forum" && <ForumTab acesso={acesso} />}
+          {abaAtiva === "eventos" && <EventosTab acesso={acesso} />}
 
-        {abaAtiva === "chat" && <ChatTab acesso={acesso} contatos={responsaveis.data ?? []} />}
+          {abaAtiva === "forum" && <ForumTab acesso={acesso} />}
 
-        {abaAtiva === "promocao" && <PromocaoTab acesso={acesso} membros={livro.data ?? []} />}
+          {abaAtiva === "chat" && <ChatTab acesso={acesso} contatos={responsaveis.data ?? []} />}
 
-        {abaAtiva === "consulta" && <ConsultaTab acesso={acesso} membros={livro.data ?? []} />}
+          {abaAtiva === "promocao" && <PromocaoTab acesso={acesso} membros={livro.data ?? []} />}
 
-        {abaAtiva === "perfil" && <PerfilTab acesso={acesso} email={email} />}
+          {abaAtiva === "consulta" && <ConsultaTab acesso={acesso} membros={livro.data ?? []} />}
 
-        {abaAtiva === "admin" && acesso.admin && (
-          <AdminTab userIdAtual={acesso.user_id} semana={semana} membros={livro.data ?? []} />
-        )}
-      </main>
+          {abaAtiva === "perfil" && <PerfilTab acesso={acesso} email={email} />}
+
+          {abaAtiva === "admin" && acesso.admin && (
+            <AdminTab userIdAtual={acesso.user_id} semana={semana} membros={livro.data ?? []} />
+          )}
+        </main>
+      </div>
     </div>
   );
 }
