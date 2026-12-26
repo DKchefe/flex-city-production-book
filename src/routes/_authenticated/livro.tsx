@@ -1,35 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  Award,
-  BookOpen,
-  CalendarDays,
-  Home,
-  LogOut,
-  MessageCircle,
-  MessageSquare,
-  Search,
-  ShieldCheck,
-  User,
-} from "lucide-react";
+import { BookOpen, Home, LogOut, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { AdminTab } from "@/components/berlin/AdminTab";
-import { ChatTab } from "@/components/berlin/ChatTab";
-import { ConsultaTab } from "@/components/berlin/ConsultaTab";
-import { EventosTab } from "@/components/berlin/EventosTab";
-import { ForumTab } from "@/components/berlin/ForumTab";
 import { InicioTab } from "@/components/berlin/InicioTab";
 import { PerfilTab } from "@/components/berlin/PerfilTab";
-import { PromocaoTab } from "@/components/berlin/PromocaoTab";
 import { Livro } from "@/components/livro/Livro";
 import { SolicitarVinculo } from "@/components/livro/SolicitarVinculo";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { rotuloPapel, type AcessoLivro } from "@/lib/acesso";
 import {
-  ABAS_BERLIN,
   hojeISO,
   moverSemana,
   normalizarAba,
@@ -49,7 +32,7 @@ import { cn } from "@/lib/utils";
 
 const TITULO = "Berlin — Central de Gerenciamento | Flex City";
 const DESCRICAO =
-  "Central oficial da organização Berlin no Flex City: painel individual, Caderno de Produção, eventos, fórum, chat, auto-promoção, consulta e auditoria.";
+  "Central oficial da organização Berlin no Flex City: painel individual, Caderno de Produção, histórico semanal, ranking e auditoria.";
 
 interface SearchLivro {
   semana?: string;
@@ -61,9 +44,12 @@ export const Route = createFileRoute("/_authenticated/livro")({
     const brutoSemana = search["semana"];
     const semana = normalizarSemana(typeof brutoSemana === "string" ? brutoSemana : undefined);
     const brutoTab = search["tab"];
-    const tab =
-      typeof brutoTab === "string" && (ABAS_BERLIN as readonly string[]).includes(brutoTab)
-        ? (brutoTab as AbaBerlin)
+    const tab: AbaBerlin | undefined =
+      brutoTab === "inicio" ||
+      brutoTab === "caderno" ||
+      brutoTab === "perfil" ||
+      brutoTab === "admin"
+        ? brutoTab
         : undefined;
     return {
       ...(semana ? { semana } : {}),
@@ -161,7 +147,6 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   const atualizarDados = () => {
     void queryClient.invalidateQueries({ queryKey: ["livro"] });
     void queryClient.invalidateQueries({ queryKey: ["historico-membro"] });
-    void queryClient.invalidateQueries({ queryKey: ["metas-semana"] });
     void queryClient.invalidateQueries({ queryKey: ["auditoria-admin"] });
   };
 
@@ -198,13 +183,8 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   const abas: { id: AbaBerlin; rotulo: string; icone: typeof Home }[] = [
     { id: "inicio", rotulo: "Início", icone: Home },
     { id: "caderno", rotulo: "Caderno", icone: BookOpen },
-    { id: "eventos", rotulo: "Eventos", icone: CalendarDays },
-    { id: "forum", rotulo: "Fórum", icone: MessageSquare },
-    { id: "chat", rotulo: "Chat", icone: MessageCircle },
-    { id: "promocao", rotulo: "Auto-Promoção", icone: Award },
-    { id: "consulta", rotulo: "Consulta", icone: Search },
     { id: "perfil", rotulo: "Perfil", icone: User },
-    ...(acesso.admin ? [{ id: "admin" as const, rotulo: "Admin", icone: ShieldCheck }] : []),
+    ...(acesso.admin ? [{ id: "admin" as const, rotulo: "Administração", icone: ShieldCheck }] : []),
   ];
 
   return (
@@ -225,6 +205,30 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
             </div>
           </div>
 
+          <nav aria-label="Navegação principal" className="hidden items-center gap-1 md:flex">
+            {abas.map((aba) => {
+              const Icone = aba.icone;
+              const ativa = abaAtiva === aba.id;
+              return (
+                <button
+                  key={aba.id}
+                  type="button"
+                  onClick={() => irAba(aba.id)}
+                  aria-current={ativa ? "page" : undefined}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                    ativa
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Icone className="size-4" />
+                  {aba.rotulo}
+                </button>
+              );
+            })}
+          </nav>
+
           <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="outline"
@@ -238,10 +242,10 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
           </div>
         </div>
 
-        {/* Barra única responsiva com todas as abas oficiais */}
+        {/* Navegação responsiva mobile */}
         <nav
-          aria-label="Navegação principal"
-          className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto border-t border-border/60 px-4 py-2 sm:px-6"
+          aria-label="Navegação mobile"
+          className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto border-t border-border/60 px-4 py-2 md:hidden"
         >
           {abas.map((aba) => {
             const Icone = aba.icone;
@@ -253,13 +257,13 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
                 onClick={() => irAba(aba.id)}
                 aria-current={ativa ? "page" : undefined}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                   ativa
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icone className="size-3.5 sm:size-4" />
+                <Icone className="size-3.5" />
                 {aba.rotulo}
               </button>
             );
@@ -318,25 +322,9 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
           />
         )}
 
-        {abaAtiva === "eventos" && <EventosTab acesso={acesso} />}
-
-        {abaAtiva === "forum" && <ForumTab acesso={acesso} />}
-
-        {abaAtiva === "chat" && <ChatTab acesso={acesso} contatos={responsaveis.data ?? []} />}
-
-        {abaAtiva === "promocao" && <PromocaoTab acesso={acesso} membros={livro.data ?? []} />}
-
-        {abaAtiva === "consulta" && <ConsultaTab acesso={acesso} membros={livro.data ?? []} />}
-
         {abaAtiva === "perfil" && <PerfilTab acesso={acesso} email={email} />}
 
-        {abaAtiva === "admin" && acesso.admin && (
-          <AdminTab
-            userIdAtual={acesso.user_id}
-            semana={semana}
-            membros={livro.data ?? []}
-          />
-        )}
+        {abaAtiva === "admin" && acesso.admin && <AdminTab userIdAtual={acesso.user_id} />}
       </main>
     </div>
   );

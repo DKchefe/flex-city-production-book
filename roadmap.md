@@ -12,9 +12,8 @@
 - [x] Aplicar identidade visual oficial da Berlin (preto, vermelho escuro, dourado e branco)
 - [x] Ativar permissões reais no front-end sincronizadas com o banco (`current_book_access`, `save_book_member`, `set_book_status`)
 - [x] Integrar o Caderno de Produção como aba oficial com filtros (nick, cargo, situação, semana, setor e responsável) e trilha de auditoria (`administrative_audit`)
-- [x] Criar motor real de cálculo de metas semanais (`src/lib/metas.ts`: Laranja com excedente, Gerente ponderado, Novato checklist obrigatório)
-- [x] Criar todas as abas oficiais da Central Berlin (`Início`, `Caderno`, `Eventos`, `Fórum`, `Chat`, `Auto-Promoção`, `Consulta`, `Perfil` e `Administração`) conectadas ao mesmo banco Supabase (sem dados fictícios)
-- [x] Consulta de Jogadores já pesquisa membros ativos reais (`members`) e mescla ex-membros/banidos quando `player_registry` existir
-- [ ] Aplicar no Lovable a migration SQL das novas tabelas (`member_goals`, `announcements`, `notifications`, `events`, `event_rsvps`, `forum_*`, `conversations`, `messages`, `promotion_requests`, `player_registry`, `player_history_events`)
-- [ ] Sincronizar `src/integrations/supabase/types.ts` após migration no Lovable e remover o wrapper temporário em `src/lib/berlin-modulos.ts`
-- [ ] Testar fluxos completos de gravação/leitura ponta a ponta nas novas tabelas após migration no Lovable
+- [x] Criar abas Início (painel individual real e equipe do gerente), Perfil (histórico semanal com gráfico) e Administração
+- [ ] Aplicar no Lovable a expansão do schema do banco (metas configuráveis/atividades/pesos, comunicados, eventos/presença, fórum/comentários, chat privado, notificações, auto-promoção e histórico de jogadores/banimentos)
+- [ ] Conectar as abas de metas configuráveis, Eventos, Fórum, Chat, Auto-Promoção e Consulta de Jogadores após a sincronização do banco do Lovable
+- [ ] Preparar APIs/views finais de sincronização para o aplicativo mobile sobre o mesmo banco Supabase
+- [ ] Verificar cálculos, permissões e fluxos completos dos módulos novos após criação das tabelas
