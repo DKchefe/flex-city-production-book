@@ -14,6 +14,132 @@ export type Database = {
   }
   public: {
     Tables: {
+      administrative_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          member_id: string | null
+          new_values: Json | null
+          old_values: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          member_id?: string | null
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          member_id?: string | null
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Relationships: []
+      }
+      member_link_requests: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string | null
+          requested_nick: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          requested_nick: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          requested_nick?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_link_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_link_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_links: {
+        Row: {
+          approved_by: string
+          created_at: string
+          member_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by: string
+          created_at?: string
+          member_id: string
+          user_id: string
+        }
+        Update: {
+          approved_by?: string
+          created_at?: string
+          member_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_links_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           created_at: string
@@ -21,6 +147,8 @@ export type Database = {
           joined_on: string
           name: string
           rank: string
+          responsible_user_id: string | null
+          sector: string
         }
         ComputedFields: never
         Insert: {
@@ -29,6 +157,8 @@ export type Database = {
           joined_on?: string
           name: string
           rank?: string
+          responsible_user_id?: string | null
+          sector?: string
         }
         Update: {
           created_at?: string
@@ -36,8 +166,18 @@ export type Database = {
           joined_on?: string
           name?: string
           rank?: string
+          responsible_user_id?: string | null
+          sector?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "members_responsible_user_id_fkey"
+            columns: ["responsible_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -130,6 +270,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_edit_member: { Args: { _member_id: string }; Returns: boolean }
+      can_view_book: { Args: { _user_id: string }; Returns: boolean }
+      current_book_access: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -137,10 +280,35 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_berlin_admin: { Args: { _user_id: string }; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
+      request_member_link: { Args: { _nick: string }; Returns: string }
+      review_member_link: {
+        Args: {
+          _approve: boolean
+          _member_id: string
+          _note?: string
+          _request_id: string
+        }
+        Returns: undefined
+      }
+      revoke_member_link: { Args: { _user_id: string }; Returns: undefined }
+      save_book_member: {
+        Args: {
+          _joined: string
+          _member_id: string
+          _values: Json
+          _week: string
+        }
+        Returns: string
+      }
+      set_book_status: {
+        Args: { _member_id: string; _status: string; _week: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      app_role: "admin" | "gerente"
+      app_role: "admin" | "gerente" | "bigode" | "raul" | "laranja" | "novato"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -268,7 +436,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "gerente"],
+      app_role: ["admin", "gerente", "bigode", "raul", "laranja", "novato"],
     },
   },
 } as const
