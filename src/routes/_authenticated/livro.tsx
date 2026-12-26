@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Home,
   LogOut,
+  Menu,
   MessageCircle,
   MessageSquare,
   Search,
@@ -26,6 +27,14 @@ import { PromocaoTab } from "@/components/berlin/PromocaoTab";
 import { Livro } from "@/components/livro/Livro";
 import { SolicitarVinculo } from "@/components/livro/SolicitarVinculo";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { rotuloPapel, type AcessoLivro } from "@/lib/acesso";
 import {
@@ -116,11 +125,7 @@ function Index() {
   }
   if (!acesso.data.can_view) {
     return (
-      <SolicitarVinculo
-        email={user.email}
-        onRever={() => void acesso.refetch()}
-        onSair={sair}
-      />
+      <SolicitarVinculo email={user.email} onRever={() => void acesso.refetch()} onSair={sair} />
     );
   }
   return <CentralBerlin acesso={acesso.data} email={user.email} onSair={sair} />;
@@ -145,6 +150,7 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   const [semanaAtual] = useState(() => semanaDe(new Date()));
   const semana = search.semana ?? semanaAtual;
   const abaAtiva = normalizarAba(search.tab, acesso.admin);
+  const [menuAberto, setMenuAberto] = useState(false);
 
   const livro = useQuery({
     queryKey: ["livro", semana],
@@ -212,6 +218,45 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
+            <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Abrir menu" title="Abrir menu">
+                  <Menu className="size-4" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 overflow-y-auto">
+                <SheetHeader>
+                  <SheetTitle>Menu</SheetTitle>
+                  <SheetDescription className="sr-only">Escolha uma aba</SheetDescription>
+                </SheetHeader>
+                <nav aria-label="Navegação principal" className="mt-4 flex flex-col gap-1">
+                  {abas.map((aba) => {
+                    const Icone = aba.icone;
+                    const ativa = abaAtiva === aba.id;
+                    return (
+                      <button
+                        key={aba.id}
+                        type="button"
+                        onClick={() => {
+                          irAba(aba.id);
+                          setMenuAberto(false);
+                        }}
+                        aria-current={ativa ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                          ativa
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                      >
+                        <Icone className="size-4" />
+                        {aba.rotulo}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </SheetContent>
+            </Sheet>
             <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-gold/40 bg-primary font-display text-xl font-bold leading-none text-gold">
               B
             </div>
@@ -237,34 +282,6 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
             </Button>
           </div>
         </div>
-
-        {/* Barra única responsiva com todas as abas oficiais */}
-        <nav
-          aria-label="Navegação principal"
-          className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto border-t border-border/60 px-4 py-2 sm:px-6"
-        >
-          {abas.map((aba) => {
-            const Icone = aba.icone;
-            const ativa = abaAtiva === aba.id;
-            return (
-              <button
-                key={aba.id}
-                type="button"
-                onClick={() => irAba(aba.id)}
-                aria-current={ativa ? "page" : undefined}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
-                  ativa
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <Icone className="size-3.5 sm:size-4" />
-                {aba.rotulo}
-              </button>
-            );
-          })}
-        </nav>
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
@@ -331,11 +348,7 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
         {abaAtiva === "perfil" && <PerfilTab acesso={acesso} email={email} />}
 
         {abaAtiva === "admin" && acesso.admin && (
-          <AdminTab
-            userIdAtual={acesso.user_id}
-            semana={semana}
-            membros={livro.data ?? []}
-          />
+          <AdminTab userIdAtual={acesso.user_id} semana={semana} membros={livro.data ?? []} />
         )}
       </main>
     </div>

@@ -1,12 +1,6 @@
 import { Database } from "lucide-react";
 
-export function SchemaPendenteBanner({
-  modulo,
-  tabelas,
-}: {
-  modulo: string;
-  tabelas: string;
-}) {
+export function SchemaPendenteBanner({ modulo, tabelas }: { modulo: string; tabelas: string }) {
   return (
     <div
       role="status"
@@ -18,9 +12,9 @@ export function SchemaPendenteBanner({
           {modulo}: aguardando criação das tabelas no Lovable
         </p>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          A interface e as permissões já estão conectadas ao mesmo banco Supabase (prontas para o
-          app mobile). Aplique a migration no editor do Lovable ({tabelas}) para ativar leitura e
-          gravação em tempo real sem dados fictícios.
+          A interface e as permissões já estão conectadas ao banco Supabase. Aplique a migration no
+          editor do Lovable ({tabelas}) para ativar leitura e gravação em tempo real sem dados
+          fictícios.
         </p>
       </div>
     </div>

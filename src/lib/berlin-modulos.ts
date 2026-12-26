@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { CategoriaMeta, MetaIndividual, MetricaSincronizada } from "./metas";
 
 /**
- * Cliente Supabase compartilhado com o aplicativo mobile (mesmo banco).
+ * Cliente Supabase do site.
  * Tipagem solta exclusivamente para as tabelas/RPCs da expansão Berlin que
  * aguardam aplicação da migration pelo Lovable e regeneração de `types.ts`.
  */
@@ -429,9 +429,7 @@ export async function buscarConversas(meuUserId: string): Promise<ConversaResumo
   return (minhas ?? [])
     .map((m) => {
       const raw = m.conversations as
-        | { id: string; last_message_at: string }
-        | { id: string; last_message_at: string }[]
-        | null;
+        { id: string; last_message_at: string } | { id: string; last_message_at: string }[] | null;
       const conv = Array.isArray(raw) ? (raw[0] ?? null) : raw;
       const outro = (todos ?? []).find(
         (t) => t.conversation_id === m.conversation_id && t.user_id !== meuUserId,

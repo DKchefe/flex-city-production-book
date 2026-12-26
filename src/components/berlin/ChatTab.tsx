@@ -195,7 +195,7 @@ export function ChatTab({ acesso, contatos }: Props) {
               <MessageCircle className="size-10 text-muted-foreground/40" />
               <p className="mt-3 font-medium">Selecione ou inicie uma conversa</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                As mensagens ficam sincronizadas entre o site e o aplicativo mobile.
+                As mensagens ficam sincronizadas no site.
               </p>
             </div>
           ) : (
