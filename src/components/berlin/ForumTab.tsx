@@ -1,16 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import {
-  ArrowLeft,
-  Lock,
-  MessageSquare,
-  Pin,
-  Plus,
-  Send,
-  Trash2,
-  Unlock,
-} from "lucide-react";
+import { ArrowLeft, Lock, MessageSquare, Pin, Plus, Send, Trash2, Unlock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -270,7 +261,8 @@ function PostDetalhe({
 
   const excluirComentario = useMutation({
     mutationFn: removerComentarioForum,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["forum-comentarios", post.id] }),
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ["forum-comentarios", post.id] }),
   });
 
   const raizes = (comentarios.data ?? []).filter((c) => !c.parent_id);
@@ -406,11 +398,7 @@ function PostDetalhe({
             {respondendoId && (
               <div className="flex items-center justify-between text-xs text-gold">
                 <span>Respondendo a um comentário</span>
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => setRespondendoId(null)}
-                >
+                <button type="button" className="underline" onClick={() => setRespondendoId(null)}>
                   Cancelar resposta
                 </button>
               </div>
@@ -483,7 +471,9 @@ function NovoPostDialog({
           <DialogTitle className="font-display text-2xl uppercase tracking-wide">
             Nova publicação
           </DialogTitle>
-          <DialogDescription>Compartilhe avisos, dúvidas ou estratégias com a Berlin.</DialogDescription>
+          <DialogDescription>
+            Compartilhe avisos, dúvidas ou estratégias com a Berlin.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="grid gap-4">
           <div className="grid gap-1.5">
@@ -524,11 +514,7 @@ function NovoPostDialog({
           </div>
           {acesso.admin && (
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={fixar}
-                onChange={(e) => setFixar(e.target.checked)}
-              />
+              <input type="checkbox" checked={fixar} onChange={(e) => setFixar(e.target.checked)} />
               Fixar esta publicação no topo (comunicado)
             </label>
           )}

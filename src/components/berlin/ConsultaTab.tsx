@@ -135,7 +135,9 @@ export function ConsultaTab({ acesso, membros }: Props) {
         <span className={cn("rounded-full border px-3 py-1 font-semibold", COR_STATUS.Ativo)}>
           ● Ativo
         </span>
-        <span className={cn("rounded-full border px-3 py-1 font-semibold", COR_STATUS["Ex-membro"])}>
+        <span
+          className={cn("rounded-full border px-3 py-1 font-semibold", COR_STATUS["Ex-membro"])}
+        >
           ● Ex-membro
         </span>
         <span className={cn("rounded-full border px-3 py-1 font-semibold", COR_STATUS.Banido)}>
@@ -237,7 +239,9 @@ export function ConsultaTab({ acesso, membros }: Props) {
                             {format(new Date(ev.created_at), "dd/MM/yyyy")}
                           </span>
                           <span className="font-semibold text-gold">{ev.event_type}</span>
-                          {ev.details && <span className="text-muted-foreground">{ev.details}</span>}
+                          {ev.details && (
+                            <span className="text-muted-foreground">{ev.details}</span>
+                          )}
                         </li>
                       ))}
                     </ul>

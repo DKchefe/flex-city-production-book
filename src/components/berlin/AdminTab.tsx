@@ -1,7 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, History, Link2, Megaphone, Plus, ShieldAlert, Target, Trash2, Unlink, X } from "lucide-react";
+import {
+  Check,
+  History,
+  Link2,
+  Megaphone,
+  Plus,
+  ShieldAlert,
+  Target,
+  Trash2,
+  Unlink,
+  X,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -50,7 +61,10 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
   const [selecionado, setSelecionado] = useState<Record<string, string>>({});
   const [notas, setNotas] = useState<Record<string, string>>({});
 
-  const solicitacoes = useQuery({ queryKey: ["solicitacoes-vinculo"], queryFn: buscarSolicitacoes });
+  const solicitacoes = useQuery({
+    queryKey: ["solicitacoes-vinculo"],
+    queryFn: buscarSolicitacoes,
+  });
   const integrantes = useQuery({
     queryKey: ["integrantes-vinculo"],
     queryFn: buscarIntegrantesParaVinculo,
@@ -125,7 +139,10 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
               const perfil = s.profiles as { email: string } | null;
               const escolha = selecionado[s.id] ?? "";
               return (
-                <li key={s.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+                <li
+                  key={s.id}
+                  className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
+                >
                   <div className="space-y-2">
                     <div>
                       <p className="font-medium">
@@ -155,7 +172,9 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
                       <Input
                         placeholder="Observação opcional"
                         value={notas[s.id] ?? ""}
-                        onChange={(e) => setNotas((atual) => ({ ...atual, [s.id]: e.target.value }))}
+                        onChange={(e) =>
+                          setNotas((atual) => ({ ...atual, [s.id]: e.target.value }))
+                        }
                       />
                     </div>
                   </div>
@@ -200,7 +219,8 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
       {/* Vínculos ativos */}
       <section className="rounded-xl border bg-card p-5 sm:p-6">
         <h3 className="flex items-center gap-2 font-display text-2xl font-bold uppercase tracking-wide">
-          <ShieldAlert className="size-5 text-gold" /> Contas vinculadas ({(vinculos.data ?? []).length})
+          <ShieldAlert className="size-5 text-gold" /> Contas vinculadas (
+          {(vinculos.data ?? []).length})
         </h3>
         {vinculos.isPending ? (
           <p className="mt-3 text-sm text-muted-foreground">Carregando vínculos…</p>
@@ -294,7 +314,9 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
                       <span
                         className={cn(
                           "inline-flex rounded-full border px-2 py-0.5 font-medium",
-                          a.action === "DELETE" || a.action === "Recusado" || a.action === "Retirado"
+                          a.action === "DELETE" ||
+                            a.action === "Recusado" ||
+                            a.action === "Retirado"
                             ? "border-destructive/40 bg-destructive/10 text-destructive"
                             : a.action === "INSERT" || a.action === "Aprovado"
                               ? "border-success/40 bg-success/10 text-success"
@@ -305,7 +327,9 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2">
-                      {a.member_id ? (nomesMembros.get(a.member_id) ?? a.member_id.slice(0, 8)) : "—"}
+                      {a.member_id
+                        ? (nomesMembros.get(a.member_id) ?? a.member_id.slice(0, 8))
+                        : "—"}
                     </td>
                     <td className="max-w-md px-3 py-2 font-mono text-[0.7rem] text-muted-foreground">
                       {resumirDiff(a.old_values, a.new_values)}
@@ -333,7 +357,9 @@ function resumirDiff(oldValues: unknown, newValues: unknown): string {
     const a = antigo?.[chave];
     const n = novo?.[chave];
     if (a !== n && (a !== undefined || n !== undefined)) {
-      partes.push(a === undefined ? `${chave}: ${String(n)}` : `${chave}: ${String(a)} → ${String(n)}`);
+      partes.push(
+        a === undefined ? `${chave}: ${String(n)}` : `${chave}: ${String(a)} → ${String(n)}`,
+      );
     }
   }
   return partes.length > 0 ? partes.join(" | ") : "Alteração registrada";
@@ -409,44 +435,70 @@ function GerenciadorMetasAdmin({
           <Target className="size-5 text-gold" /> Metas semanais ({rotuloSemana(semana)})
         </h3>
         <p className="text-xs text-muted-foreground">
-          Configure metas de GP para Laranjas, atividades com pesos para Gerentes e checklists para Novatos.
+          Configure metas de GP para Laranjas, atividades com pesos para Gerentes e checklists para
+          Novatos.
         </p>
       </div>
       {tabelaPendente ? (
-        <SchemaPendenteBanner modulo="Metas configuráveis" tabelas="member_goals, goal_templates, goal_weeks" />
+        <SchemaPendenteBanner
+          modulo="Metas configuráveis"
+          tabelas="member_goals, goal_templates, goal_weeks"
+        />
       ) : (
         <>
-          <form onSubmit={submeter} className="grid gap-3 rounded-lg border bg-background/50 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <form
+            onSubmit={submeter}
+            className="grid gap-3 rounded-lg border bg-background/50 p-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
             <div className="grid gap-1">
               <Label htmlFor="mg-membro">Integrante</Label>
               <Select value={memberId || membros[0]?.id || ""} onValueChange={setMemberId}>
-                <SelectTrigger id="mg-membro"><SelectValue placeholder="Escolha…" /></SelectTrigger>
+                <SelectTrigger id="mg-membro">
+                  <SelectValue placeholder="Escolha…" />
+                </SelectTrigger>
                 <SelectContent>
                   {membros.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>{m.nome} ({m.cargo})</SelectItem>
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.nome} ({m.cargo})
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-1">
               <Label htmlFor="mg-titulo">Título da meta / atividade</Label>
-              <Input id="mg-titulo" required placeholder="Ex.: Meta de GP / Rotas" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+              <Input
+                id="mg-titulo"
+                required
+                placeholder="Ex.: Meta de GP / Rotas"
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+              />
             </div>
             <div className="grid gap-1">
               <Label htmlFor="mg-cat">Categoria</Label>
               <Select value={categoria} onValueChange={(v) => setCategoria(v as CategoriaMeta)}>
-                <SelectTrigger id="mg-cat"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="mg-cat">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {CATEGORIAS_META.map((c) => (
-                    <SelectItem key={c.valor} value={c.valor}>{c.rotulo}</SelectItem>
+                    <SelectItem key={c.valor} value={c.valor}>
+                      {c.rotulo}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-1">
               <Label htmlFor="mg-sync">Sincronizar com Caderno</Label>
-              <Select value={metricKey} onValueChange={(v) => setMetricKey(v as MetricaSincronizada | "nenhuma")}>
-                <SelectTrigger id="mg-sync"><SelectValue /></SelectTrigger>
+              <Select
+                value={metricKey}
+                onValueChange={(v) => setMetricKey(v as MetricaSincronizada | "nenhuma")}
+              >
+                <SelectTrigger id="mg-sync">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="gp">GP</SelectItem>
                   <SelectItem value="bucks">Bucks</SelectItem>
@@ -458,12 +510,27 @@ function GerenciadorMetasAdmin({
             </div>
             <div className="grid gap-1">
               <Label htmlFor="mg-alvo">Quantidade alvo</Label>
-              <Input id="mg-alvo" type="number" min={1} required value={alvo} onChange={(e) => setAlvo(e.target.value)} />
+              <Input
+                id="mg-alvo"
+                type="number"
+                min={1}
+                required
+                value={alvo}
+                onChange={(e) => setAlvo(e.target.value)}
+              />
             </div>
             <div className="grid gap-1">
               <Label htmlFor="mg-peso">Peso</Label>
               <div className="flex gap-2">
-                <Input id="mg-peso" type="number" step="0.5" min={0.5} required value={peso} onChange={(e) => setPeso(e.target.value)} />
+                <Input
+                  id="mg-peso"
+                  type="number"
+                  step="0.5"
+                  min={0.5}
+                  required
+                  value={peso}
+                  onChange={(e) => setPeso(e.target.value)}
+                />
                 <Button type="submit" disabled={criar.isPending || membros.length === 0}>
                   <Plus className="size-4" />
                 </Button>
@@ -472,20 +539,31 @@ function GerenciadorMetasAdmin({
           </form>
 
           {(metas.data ?? []).length === 0 ? (
-            <p className="text-xs text-muted-foreground">Nenhuma meta cadastrada para esta semana.</p>
+            <p className="text-xs text-muted-foreground">
+              Nenhuma meta cadastrada para esta semana.
+            </p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {(metas.data ?? []).map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                <li
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                >
                   <div className="min-w-0">
                     <p className="truncate font-medium">
-                      {nomesMembros.get(m.member_id) ?? "Integrante"} — <span className="text-gold">{m.title}</span>
+                      {nomesMembros.get(m.member_id) ?? "Integrante"} —{" "}
+                      <span className="text-gold">{m.title}</span>
                     </p>
                     <p className="font-mono text-muted-foreground">
                       Alvo: {m.target_value} · Atual: {m.current_value} · Peso: {m.weight}
                     </p>
                   </div>
-                  <Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" onClick={() => remover.mutate(m.id)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 text-muted-foreground hover:text-destructive"
+                    onClick={() => remover.mutate(m.id)}
+                  >
                     <Trash2 className="size-3.5" />
                   </Button>
                 </li>
@@ -542,22 +620,47 @@ function GerenciadorComunicadosAdmin({ userIdAtual }: { userIdAtual: string }) {
       ) : (
         <>
           <form onSubmit={submeter} className="grid gap-3 rounded-lg border bg-background/50 p-4">
-            <Input placeholder="Título do comunicado" required value={titulo} onChange={(e) => setTitulo(e.target.value)} />
-            <Textarea rows={2} placeholder="Mensagem para toda a Berlin…" required value={corpo} onChange={(e) => setCorpo(e.target.value)} />
+            <Input
+              placeholder="Título do comunicado"
+              required
+              value={titulo}
+              onChange={(e) => setTitulo(e.target.value)}
+            />
+            <Textarea
+              rows={2}
+              placeholder="Mensagem para toda a Berlin…"
+              required
+              value={corpo}
+              onChange={(e) => setCorpo(e.target.value)}
+            />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <input type="checkbox" checked={fixar} onChange={(e) => setFixar(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={fixar}
+                  onChange={(e) => setFixar(e.target.checked)}
+                />
                 Fixar no topo da aba Início
               </label>
-              <Button type="submit" size="sm" disabled={publicar.isPending}>Publicar comunicado</Button>
+              <Button type="submit" size="sm" disabled={publicar.isPending}>
+                Publicar comunicado
+              </Button>
             </div>
           </form>
           {(comunicados.data ?? []).length > 0 && (
             <ul className="divide-y rounded-lg border">
               {(comunicados.data ?? []).map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                <li
+                  key={c.id}
+                  className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                >
                   <span className="truncate font-medium">{c.title}</span>
-                  <Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" onClick={() => remover.mutate(c.id)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 text-muted-foreground hover:text-destructive"
+                    onClick={() => remover.mutate(c.id)}
+                  >
                     <Trash2 className="size-3.5" />
                   </Button>
                 </li>

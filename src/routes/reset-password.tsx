@@ -13,7 +13,10 @@ export const Route = createFileRoute("/reset-password")({
       { title: "Trocar senha — Livro de Produção" },
       { name: "description", content: "Defina uma nova senha para entrar no Livro de Produção." },
       { property: "og:title", content: "Trocar senha — Livro de Produção" },
-      { property: "og:description", content: "Defina uma nova senha para entrar no Livro de Produção." },
+      {
+        property: "og:description",
+        content: "Defina uma nova senha para entrar no Livro de Produção.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -44,7 +47,10 @@ function TrocarSenha() {
     setEnviando(true);
     const { error } = await supabase.auth.updateUser({ password: senha });
     setEnviando(false);
-    if (error) return setErro("Não foi possível trocar a senha. Use uma senha mais forte ou peça um novo link.");
+    if (error)
+      return setErro(
+        "Não foi possível trocar a senha. Use uma senha mais forte ou peça um novo link.",
+      );
     toast.success("Senha trocada");
     await navigate({ to: "/livro" });
   }

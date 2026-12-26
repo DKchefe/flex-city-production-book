@@ -138,9 +138,7 @@ export function PainelMetas({ metas, registro }: Props) {
                     : "META CUMPRIDA"}
                 </span>
               ) : (
-                <span className="text-muted-foreground">
-                  Faltam {formatar(item.restante)}
-                </span>
+                <span className="text-muted-foreground">Faltam {formatar(item.restante)}</span>
               )}
             </div>
           </div>

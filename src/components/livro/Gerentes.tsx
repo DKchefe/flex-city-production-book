@@ -25,7 +25,9 @@ export function Gerentes({ onFechar }: { onFechar: () => void }) {
     <Dialog open onOpenChange={(aberto) => !aberto && onFechar()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl uppercase tracking-wide">Gerentes</DialogTitle>
+          <DialogTitle className="font-display text-2xl uppercase tracking-wide">
+            Gerentes
+          </DialogTitle>
           <DialogDescription>
             Libere quem criou conta para ver e editar o livro, ou retire o acesso.
           </DialogDescription>
@@ -33,24 +35,42 @@ export function Gerentes({ onFechar }: { onFechar: () => void }) {
         {contas.isPending ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
         ) : contas.isError ? (
-          <p role="alert" className="text-sm text-destructive">Não foi possível carregar as contas.</p>
+          <p role="alert" className="text-sm text-destructive">
+            Não foi possível carregar as contas.
+          </p>
         ) : (
           <ul className="divide-y">
             {contas.data.map((c) => (
-              <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+              <li
+                key={c.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{c.email || "Sem e-mail"}</p>
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                    {c.papel === "admin" ? "Administrador" : c.papel === "gerente" ? "Gerente" : "Aguardando liberação"}
+                    {c.papel === "admin"
+                      ? "Administrador"
+                      : c.papel === "gerente"
+                        ? "Gerente"
+                        : "Aguardando liberação"}
                   </p>
                 </div>
                 {c.papel === null && (
-                  <Button size="sm" disabled={mudar.isPending} onClick={() => mudar.mutate({ userId: c.id, liberar: true })}>
+                  <Button
+                    size="sm"
+                    disabled={mudar.isPending}
+                    onClick={() => mudar.mutate({ userId: c.id, liberar: true })}
+                  >
                     Liberar
                   </Button>
                 )}
                 {c.papel === "gerente" && (
-                  <Button size="sm" variant="outline" disabled={mudar.isPending} onClick={() => mudar.mutate({ userId: c.id, liberar: false })}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={mudar.isPending}
+                    onClick={() => mudar.mutate({ userId: c.id, liberar: false })}
+                  >
                     Retirar acesso
                   </Button>
                 )}

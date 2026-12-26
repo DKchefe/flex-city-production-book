@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isSameDay, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, Check, Clock, HelpCircle, MapPin, Plus, Trash2, Users, X } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  Clock,
+  HelpCircle,
+  MapPin,
+  Plus,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -76,10 +86,7 @@ export function EventosTab({ acesso }: Props) {
   const eventos = useMemo(() => dados.data?.eventos ?? [], [dados.data]);
   const presencas = useMemo(() => dados.data?.presencas ?? [], [dados.data]);
 
-  const datasComEventos = useMemo(
-    () => eventos.map((e) => parseISO(e.starts_at)),
-    [eventos],
-  );
+  const datasComEventos = useMemo(() => eventos.map((e) => parseISO(e.starts_at)), [eventos]);
 
   const filtrados = useMemo(() => {
     const base = eventos.filter((e) => {
@@ -267,7 +274,9 @@ function CartaoEvento({
               </span>
             )}
           </div>
-          <h4 className="font-display text-2xl font-bold uppercase tracking-wide">{evento.title}</h4>
+          <h4 className="font-display text-2xl font-bold uppercase tracking-wide">
+            {evento.title}
+          </h4>
           {evento.description && (
             <p className="text-sm text-muted-foreground">{evento.description}</p>
           )}

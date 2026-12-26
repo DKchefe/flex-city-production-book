@@ -159,7 +159,9 @@ export function filtrarMembros<T extends MembroSemana>(membros: T[], filtros: Fi
       const setorMembro = (m.setor ?? "").trim();
       if (filtros.setor === "__sem_setor__") {
         if (setorMembro !== "") return false;
-      } else if (setorMembro.toLocaleLowerCase("pt-BR") !== filtros.setor.toLocaleLowerCase("pt-BR")) {
+      } else if (
+        setorMembro.toLocaleLowerCase("pt-BR") !== filtros.setor.toLocaleLowerCase("pt-BR")
+      ) {
         return false;
       }
     }

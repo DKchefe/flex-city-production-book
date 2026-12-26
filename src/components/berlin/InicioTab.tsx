@@ -60,7 +60,8 @@ const DESCRICAO_CARGO: Record<string, string> = {
   admin: "Acesso administrativo completo à Central Berlin.",
   bigode: "Administração completa: metas, membros, cargos, vínculos e auditoria.",
   raul: "Administração completa: metas, membros, cargos, vínculos e auditoria.",
-  gerente: "Acompanhamento de equipe e registro de produção dos integrantes sob sua responsabilidade.",
+  gerente:
+    "Acompanhamento de equipe e registro de produção dos integrantes sob sua responsabilidade.",
   laranja: "Acompanhe seus resultados semanais e o histórico de GP no Caderno de Produção.",
   novato: "Acompanhe sua evolução semanal e consulte suas entregas, serviços e GP registrados.",
 };
@@ -74,9 +75,7 @@ export function InicioTab(props: Props) {
   const pctGeral = numeros.ativos > 0 ? Math.round((numeros.metas / numeros.ativos) * 100) : 0;
 
   const minhaEquipe =
-    acesso.role === "gerente"
-      ? membros.filter((m) => acesso.editable_ids.includes(m.id))
-      : [];
+    acesso.role === "gerente" ? membros.filter((m) => acesso.editable_ids.includes(m.id)) : [];
   const resumoEquipe = minhaEquipe.length > 0 ? resumo(minhaEquipe, semana) : null;
   const pctEquipe =
     resumoEquipe && resumoEquipe.ativos > 0
@@ -214,15 +213,15 @@ export function InicioTab(props: Props) {
               ) : (
                 <CircleAlert className="size-3.5" />
               )}
-              {meuRegistro.situacao === "Meta cumprida"
-                ? "META CUMPRIDA"
-                : meuRegistro.situacao}
+              {meuRegistro.situacao === "Meta cumprida" ? "META CUMPRIDA" : meuRegistro.situacao}
             </span>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <MetricCard
-              rotulo={meuRegistro.cargo === "Laranja" ? "GP conquistados (principal)" : "GP conquistados"}
+              rotulo={
+                meuRegistro.cargo === "Laranja" ? "GP conquistados (principal)" : "GP conquistados"
+              }
               valor={formatar(meuRegistro.gp)}
               destaque={meuRegistro.cargo === "Laranja"}
             />
@@ -254,7 +253,12 @@ export function InicioTab(props: Props) {
               : "Peça a Bigode ou Raul para confirmar seu vínculo na aba Administração."}
           </p>
           {acesso.admin && (
-            <Button variant="outline" size="sm" className="mt-3" onClick={() => props.onIrAba("admin")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => props.onIrAba("admin")}
+            >
               Ir para Administração <ArrowRight className="size-3.5" />
             </Button>
           )}
@@ -426,7 +430,9 @@ export function InicioTab(props: Props) {
               Panorama da Berlin na semana
             </h3>
             <p className="text-xs text-muted-foreground">
-              {carregando ? "Atualizando dados…" : `${numeros.ativos} integrantes ativos registrados.`}
+              {carregando
+                ? "Atualizando dados…"
+                : `${numeros.ativos} integrantes ativos registrados.`}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => props.onIrAba("caderno")}>
@@ -503,7 +509,9 @@ export function InicioTab(props: Props) {
                       <td className="px-3 py-2 text-right font-mono tabular-nums">
                         {formatarBucks(h.bucks)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">{formatar(h.gp)}</td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        {formatar(h.gp)}
+                      </td>
                       <td className="px-3 py-2 text-right font-mono tabular-nums">
                         {formatar(h.entregas)}
                       </td>

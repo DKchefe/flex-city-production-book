@@ -61,8 +61,18 @@ describe("livro de produção", () => {
 
   it("filtra por nick, cargo, situação, setor e responsável", () => {
     const lista = [
-      membro("Carlos", { cargo: "Gerente", setor: "Finanças", responsavelId: "u1", situacao: "Meta cumprida" }),
-      membro("Ana", { cargo: "Laranja", setor: "Rotas", responsavelId: "u1", situacao: "Pendente" }),
+      membro("Carlos", {
+        cargo: "Gerente",
+        setor: "Finanças",
+        responsavelId: "u1",
+        situacao: "Meta cumprida",
+      }),
+      membro("Ana", {
+        cargo: "Laranja",
+        setor: "Rotas",
+        responsavelId: "u1",
+        situacao: "Pendente",
+      }),
       membro("Beto", { cargo: "Novato", setor: "", responsavelId: null, situacao: "Pendente" }),
     ];
     expect(setoresUnicos(lista)).toEqual(["Finanças", "Rotas"]);

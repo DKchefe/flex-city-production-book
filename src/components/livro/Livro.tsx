@@ -31,7 +31,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ehLeituraApenas, podeEditarIntegrante, podeGerenciarCadastro, type AcessoLivro } from "@/lib/acesso";
+import {
+  ehLeituraApenas,
+  podeEditarIntegrante,
+  podeGerenciarCadastro,
+  type AcessoLivro,
+} from "@/lib/acesso";
 import {
   CARGOS,
   METRICAS,
@@ -149,7 +154,10 @@ export function Livro(props: Props) {
       <Select value={m.situacao} onValueChange={(v) => props.onSituacao(m.id, v as Situacao)}>
         <SelectTrigger
           aria-label={`Situação da meta de ${m.nome}`}
-          className={cn("h-8 w-[9.5rem] rounded-full text-xs font-medium", COR_SITUACAO[m.situacao])}
+          className={cn(
+            "h-8 w-[9.5rem] rounded-full text-xs font-medium",
+            COR_SITUACAO[m.situacao],
+          )}
         >
           <SelectValue />
         </SelectTrigger>
@@ -266,7 +274,12 @@ export function Livro(props: Props) {
       {props.aviso}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Semana anterior" onClick={props.onAnterior}>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Semana anterior"
+          onClick={props.onAnterior}
+        >
           <ChevronLeft className="size-4" />
         </Button>
         <div className="min-w-0 flex-1 rounded-md border bg-card px-4 py-2 text-center sm:flex-none sm:px-8">
@@ -307,7 +320,11 @@ export function Livro(props: Props) {
           <h3 className="flex items-center gap-2 font-display text-2xl font-semibold uppercase tracking-wide">
             <Trophy className="size-5 text-gold" /> Ranking semanal
           </h3>
-          <div className="flex rounded-md border p-0.5" role="group" aria-label="Ordenar ranking por">
+          <div
+            className="flex rounded-md border p-0.5"
+            role="group"
+            aria-label="Ordenar ranking por"
+          >
             {METRICAS.map((m) => (
               <button
                 key={m.chave}
@@ -334,7 +351,10 @@ export function Livro(props: Props) {
         ) : (
           <ol className="mt-5 grid gap-3">
             {podio.map((m, i) => (
-              <li key={m.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3">
+              <li
+                key={m.id}
+                className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3"
+              >
                 <span
                   className={cn(
                     "font-display text-3xl font-bold leading-none",

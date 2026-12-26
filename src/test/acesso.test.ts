@@ -8,7 +8,14 @@ import {
   type AcessoLivro,
 } from "@/lib/acesso";
 
-const acesso: AcessoLivro = { admin: false, can_view: true, user_id: "00000000-0000-4000-8000-000000000001", member_id: null, role: "novato", editable_ids: [] };
+const acesso: AcessoLivro = {
+  admin: false,
+  can_view: true,
+  user_id: "00000000-0000-4000-8000-000000000001",
+  member_id: null,
+  role: "novato",
+  editable_ids: [],
+};
 describe("acesso de integrantes", () => {
   it("Laranjas e Novatos não editam produção", () => {
     for (const role of ["laranja", "novato"]) {
@@ -32,7 +39,9 @@ describe("acesso de integrantes", () => {
     expect(ehLeituraApenas(admin)).toBe(false);
   });
   it("sem acesso ao livro não há edição", () => {
-    expect(podeEditarIntegrante({ ...acesso, can_view: false, editable_ids: ["membro"] }, "membro")).toBe(false);
+    expect(
+      podeEditarIntegrante({ ...acesso, can_view: false, editable_ids: ["membro"] }, "membro"),
+    ).toBe(false);
     expect(podeGerenciarCadastro({ ...acesso, can_view: false, admin: true })).toBe(false);
   });
   it("exibe rótulos de cargo corretamente", () => {

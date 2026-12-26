@@ -84,10 +84,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Berlin — Central de Gerenciamento" },
-      { name: "description", content: "Central oficial da organização Berlin no Flex City: Caderno de Produção, metas semanais, desempenho e gestão de membros." },
+      {
+        name: "description",
+        content:
+          "Central oficial da organização Berlin no Flex City: Caderno de Produção, metas semanais, desempenho e gestão de membros.",
+      },
       { name: "author", content: "Berlin · Flex City" },
       { property: "og:title", content: "Berlin — Central de Gerenciamento" },
-      { property: "og:description", content: "Central oficial da organização Berlin no Flex City: Caderno de Produção, metas semanais, desempenho e gestão de membros." },
+      {
+        property: "og:description",
+        content:
+          "Central oficial da organização Berlin no Flex City: Caderno de Produção, metas semanais, desempenho e gestão de membros.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
