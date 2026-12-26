@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, History, Link2, ShieldAlert, Unlink, X } from "lucide-react";
-import { useState } from "react";
+import { Check, History, Link2, Megaphone, Plus, ShieldAlert, Target, Trash2, Unlink, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -14,6 +15,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  buscarComunicados,
+  buscarMetasSemana,
+  criarComunicado,
+  ehTabelaPendente,
+  removerComunicado,
+  removerMetaIndividual,
+  salvarMetaIndividual,
+} from "@/lib/berlin-modulos";
+import { rotuloSemana, type MembroSemana } from "@/lib/livro";
+import { CATEGORIAS_META, type CategoriaMeta, type MetricaSincronizada } from "@/lib/metas";
 import {
   analisarVinculo,
   buscarAuditoria,
@@ -24,11 +37,15 @@ import {
 } from "@/lib/vinculos-dados";
 import { cn } from "@/lib/utils";
 
+import { SchemaPendenteBanner } from "./SchemaPendenteBanner";
+
 interface Props {
   userIdAtual: string;
+  semana: string;
+  membros: MembroSemana[];
 }
 
-export function AdminTab({ userIdAtual }: Props) {
+export function AdminTab({ userIdAtual, semana, membros }: Props) {
   const queryClient = useQueryClient();
   const [selecionado, setSelecionado] = useState<Record<string, string>>({});
   const [notas, setNotas] = useState<Record<string, string>>({});
@@ -232,6 +249,12 @@ export function AdminTab({ userIdAtual }: Props) {
         )}
       </section>
 
+      {/* Configuração de Metas Semanais */}
+      <GerenciadorMetasAdmin userIdAtual={userIdAtual} semana={semana} membros={membros} />
+
+      {/* Comunicados oficiais */}
+      <GerenciadorComunicadosAdmin userIdAtual={userIdAtual} />
+
       {/* Auditoria administrativa */}
       <section className="rounded-xl border bg-card p-5 sm:p-6">
         <h3 className="flex items-center gap-2 font-display text-2xl font-bold uppercase tracking-wide">
@@ -314,4 +337,235 @@ function resumirDiff(oldValues: unknown, newValues: unknown): string {
     }
   }
   return partes.length > 0 ? partes.join(" | ") : "Alteração registrada";
+}
+
+function GerenciadorMetasAdmin({
+  userIdAtual,
+  semana,
+  membros,
+}: {
+  userIdAtual: string;
+  semana: string;
+  membros: MembroSemana[];
+}) {
+  const queryClient = useQueryClient();
+  const [memberId, setMemberId] = useState(membros[0]?.id ?? "");
+  const [titulo, setTitulo] = useState("");
+  const [categoria, setCategoria] = useState<CategoriaMeta>("gp");
+  const [metricKey, setMetricKey] = useState<MetricaSincronizada | "nenhuma">("gp");
+  const [alvo, setAlvo] = useState("400");
+  const [peso, setPeso] = useState("1");
+
+  const metas = useQuery({
+    queryKey: ["metas-semana", semana, "admin"],
+    queryFn: () => buscarMetasSemana(semana),
+  });
+  const tabelaPendente = metas.isError && ehTabelaPendente(metas.error);
+
+  const criar = useMutation({
+    mutationFn: salvarMetaIndividual,
+    onSuccess: () => {
+      setTitulo("");
+      toast.success("Meta criada para a semana!");
+      void queryClient.invalidateQueries({ queryKey: ["metas-semana"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao salvar meta."),
+  });
+
+  const remover = useMutation({
+    mutationFn: removerMetaIndividual,
+    onSuccess: () => {
+      toast.success("Meta removida.");
+      void queryClient.invalidateQueries({ queryKey: ["metas-semana"] });
+    },
+  });
+
+  const nomesMembros = new Map(membros.map((m) => [m.id, m.nome]));
+
+  function submeter(e: FormEvent) {
+    e.preventDefault();
+    const idAlvo = memberId || membros[0]?.id;
+    const alvoNum = Number(alvo);
+    const pesoNum = Number(peso);
+    if (!idAlvo || !titulo.trim() || !Number.isFinite(alvoNum) || alvoNum <= 0) return;
+    criar.mutate({
+      member_id: idAlvo,
+      week_start: semana,
+      title: titulo,
+      category: categoria,
+      metric_key: metricKey === "nenhuma" ? null : metricKey,
+      target_value: Math.round(alvoNum),
+      current_value: 0,
+      weight: Number.isFinite(pesoNum) && pesoNum > 0 ? pesoNum : 1,
+      required: true,
+      created_by: userIdAtual,
+    });
+  }
+
+  return (
+    <section className="rounded-xl border bg-card p-5 sm:p-6 space-y-4">
+      <div>
+        <h3 className="flex items-center gap-2 font-display text-2xl font-bold uppercase tracking-wide">
+          <Target className="size-5 text-gold" /> Metas semanais ({rotuloSemana(semana)})
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Configure metas de GP para Laranjas, atividades com pesos para Gerentes e checklists para Novatos.
+        </p>
+      </div>
+      {tabelaPendente ? (
+        <SchemaPendenteBanner modulo="Metas configuráveis" tabelas="member_goals, goal_templates, goal_weeks" />
+      ) : (
+        <>
+          <form onSubmit={submeter} className="grid gap-3 rounded-lg border bg-background/50 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-1">
+              <Label htmlFor="mg-membro">Integrante</Label>
+              <Select value={memberId || membros[0]?.id || ""} onValueChange={setMemberId}>
+                <SelectTrigger id="mg-membro"><SelectValue placeholder="Escolha…" /></SelectTrigger>
+                <SelectContent>
+                  {membros.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>{m.nome} ({m.cargo})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="mg-titulo">Título da meta / atividade</Label>
+              <Input id="mg-titulo" required placeholder="Ex.: Meta de GP / Rotas" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="mg-cat">Categoria</Label>
+              <Select value={categoria} onValueChange={(v) => setCategoria(v as CategoriaMeta)}>
+                <SelectTrigger id="mg-cat"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {CATEGORIAS_META.map((c) => (
+                    <SelectItem key={c.valor} value={c.valor}>{c.rotulo}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="mg-sync">Sincronizar com Caderno</Label>
+              <Select value={metricKey} onValueChange={(v) => setMetricKey(v as MetricaSincronizada | "nenhuma")}>
+                <SelectTrigger id="mg-sync"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="gp">GP</SelectItem>
+                  <SelectItem value="bucks">Bucks</SelectItem>
+                  <SelectItem value="deliveries">Entregas</SelectItem>
+                  <SelectItem value="services">Serviços</SelectItem>
+                  <SelectItem value="nenhuma">Manual (validação)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="mg-alvo">Quantidade alvo</Label>
+              <Input id="mg-alvo" type="number" min={1} required value={alvo} onChange={(e) => setAlvo(e.target.value)} />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="mg-peso">Peso</Label>
+              <div className="flex gap-2">
+                <Input id="mg-peso" type="number" step="0.5" min={0.5} required value={peso} onChange={(e) => setPeso(e.target.value)} />
+                <Button type="submit" disabled={criar.isPending || membros.length === 0}>
+                  <Plus className="size-4" />
+                </Button>
+              </div>
+            </div>
+          </form>
+
+          {(metas.data ?? []).length === 0 ? (
+            <p className="text-xs text-muted-foreground">Nenhuma meta cadastrada para esta semana.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {(metas.data ?? []).map((m) => (
+                <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {nomesMembros.get(m.member_id) ?? "Integrante"} — <span className="text-gold">{m.title}</span>
+                    </p>
+                    <p className="font-mono text-muted-foreground">
+                      Alvo: {m.target_value} · Atual: {m.current_value} · Peso: {m.weight}
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" onClick={() => remover.mutate(m.id)}>
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function GerenciadorComunicadosAdmin({ userIdAtual }: { userIdAtual: string }) {
+  const queryClient = useQueryClient();
+  const [titulo, setTitulo] = useState("");
+  const [corpo, setCorpo] = useState("");
+  const [fixar, setFixar] = useState(true);
+
+  const comunicados = useQuery({
+    queryKey: ["comunicados-berlin"],
+    queryFn: () => buscarComunicados(10),
+  });
+  const tabelaPendente = comunicados.isError && ehTabelaPendente(comunicados.error);
+
+  const publicar = useMutation({
+    mutationFn: criarComunicado,
+    onSuccess: () => {
+      setTitulo("");
+      setCorpo("");
+      toast.success("Comunicado publicado!");
+      void queryClient.invalidateQueries({ queryKey: ["comunicados-berlin"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao publicar."),
+  });
+
+  const remover = useMutation({
+    mutationFn: removerComunicado,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["comunicados-berlin"] }),
+  });
+
+  function submeter(e: FormEvent) {
+    e.preventDefault();
+    if (!titulo.trim() || !corpo.trim()) return;
+    publicar.mutate({ title: titulo, body: corpo, pinned: fixar, author_id: userIdAtual });
+  }
+
+  return (
+    <section className="rounded-xl border bg-card p-5 sm:p-6 space-y-4">
+      <h3 className="flex items-center gap-2 font-display text-2xl font-bold uppercase tracking-wide">
+        <Megaphone className="size-5 text-gold" /> Comunicados oficiais
+      </h3>
+      {tabelaPendente ? (
+        <SchemaPendenteBanner modulo="Comunicados" tabelas="announcements" />
+      ) : (
+        <>
+          <form onSubmit={submeter} className="grid gap-3 rounded-lg border bg-background/50 p-4">
+            <Input placeholder="Título do comunicado" required value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+            <Textarea rows={2} placeholder="Mensagem para toda a Berlin…" required value={corpo} onChange={(e) => setCorpo(e.target.value)} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input type="checkbox" checked={fixar} onChange={(e) => setFixar(e.target.checked)} />
+                Fixar no topo da aba Início
+              </label>
+              <Button type="submit" size="sm" disabled={publicar.isPending}>Publicar comunicado</Button>
+            </div>
+          </form>
+          {(comunicados.data ?? []).length > 0 && (
+            <ul className="divide-y rounded-lg border">
+              {(comunicados.data ?? []).map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                  <span className="truncate font-medium">{c.title}</span>
+                  <Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" onClick={() => remover.mutate(c.id)}>
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
 }

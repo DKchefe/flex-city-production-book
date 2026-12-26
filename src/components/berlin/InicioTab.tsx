@@ -1,14 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format, parseISO } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import {
   ArrowRight,
+  Bell,
   BookOpen,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
   Clock,
   Info,
+  Megaphone,
+  Pin,
   Shield,
   Users,
 } from "lucide-react";
@@ -16,6 +22,14 @@ import {
 import { COR_SITUACAO } from "@/components/livro/Livro";
 import { Button } from "@/components/ui/button";
 import { rotuloPapel, type AcessoLivro } from "@/lib/acesso";
+import {
+  buscarComunicados,
+  buscarEventos,
+  buscarMetasSemana,
+  buscarNotificacoes,
+  ehTabelaPendente,
+  marcarNotificacaoLida,
+} from "@/lib/berlin-modulos";
 import {
   formatar,
   formatarBucks,
@@ -26,6 +40,8 @@ import {
 } from "@/lib/livro";
 import { buscarHistoricoMembro } from "@/lib/livro-dados";
 import { cn } from "@/lib/utils";
+
+import { PainelMetas } from "./PainelMetas";
 
 interface Props {
   acesso: AcessoLivro;
@@ -72,6 +88,37 @@ export function InicioTab(props: Props) {
     queryFn: () => buscarHistoricoMembro(acesso.member_id!),
     enabled: Boolean(acesso.member_id),
   });
+
+  const queryClient = useQueryClient();
+  const metas = useQuery({
+    queryKey: ["metas-semana", semana, acesso.member_id],
+    queryFn: () => buscarMetasSemana(semana, acesso.member_id),
+    enabled: Boolean(acesso.member_id),
+  });
+  const comunicados = useQuery({
+    queryKey: ["comunicados-berlin"],
+    queryFn: () => buscarComunicados(5),
+  });
+  const notificacoes = useQuery({
+    queryKey: ["notificacoes-berlin", acesso.user_id],
+    queryFn: buscarNotificacoes,
+  });
+  const eventos = useQuery({
+    queryKey: ["eventos-berlin"],
+    queryFn: buscarEventos,
+  });
+
+  const lerNotif = useMutation({
+    mutationFn: marcarNotificacaoLida,
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ["notificacoes-berlin", acesso.user_id] }),
+  });
+
+  const metasPendentesSchema = metas.isError && ehTabelaPendente(metas.error);
+  const proximosEventos = (eventos.data?.eventos ?? [])
+    .filter((e) => new Date(e.starts_at).getTime() >= Date.now() - 3600_000)
+    .slice(0, 3);
+  const naoLidas = (notificacoes.data ?? []).filter((n) => !n.read_at);
 
   const cargoExibido = meuRegistro?.cargo ?? rotuloPapel(acesso.role, acesso.admin);
   const nomeExibido = meuRegistro?.nome ?? props.email;
@@ -134,6 +181,11 @@ export function InicioTab(props: Props) {
         </div>
       </section>
 
+      {/* Painel individual de metas configuradas (Laranja / Gerente ponderado / Novato) */}
+      {meuRegistro && (metas.data ?? []).length > 0 && (
+        <PainelMetas metas={metas.data ?? []} registro={meuRegistro} />
+      )}
+
       {/* Painel individual do integrante vinculado */}
       {meuRegistro ? (
         <section
@@ -182,7 +234,11 @@ export function InicioTab(props: Props) {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-gold/30 bg-background/50 p-3.5 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2">
               <Info className="size-4 shrink-0 text-gold" />
-              As metas numéricas individuais, atividades por cargo e barras de porcentagem configuráveis dependem da atualização do banco no Lovable.
+              {metasPendentesSchema
+                ? "Metas numéricas configuráveis e barras ponderadas aguardam a tabela member_goals no Lovable."
+                : (metas.data ?? []).length === 0
+                  ? "Nenhuma meta individual configurada para esta semana ainda."
+                  : "Progresso sincronizado com os registros validados no Caderno."}
             </span>
             <Button variant="outline" size="sm" onClick={() => props.onIrAba("caderno")}>
               <BookOpen className="size-3.5" /> Abrir Caderno
@@ -245,6 +301,122 @@ export function InicioTab(props: Props) {
           </div>
         </section>
       )}
+
+      {/* Comunicados, Próximos Eventos e Notificações */}
+      <section className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-xl border bg-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 font-display text-xl font-bold uppercase tracking-wide">
+              <Megaphone className="size-4 text-gold" /> Comunicados
+            </h3>
+            <button
+              type="button"
+              onClick={() => props.onIrAba("forum")}
+              className="text-xs text-gold hover:underline"
+            >
+              Ver fórum
+            </button>
+          </div>
+          {(comunicados.data ?? []).length === 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {comunicados.isError && ehTabelaPendente(comunicados.error)
+                ? "Aguardando tabela announcements no Lovable."
+                : "Nenhum comunicado publicado."}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {(comunicados.data ?? []).map((c) => (
+                <li key={c.id} className="rounded-lg border bg-background/50 p-3">
+                  <div className="flex items-center gap-1.5">
+                    {c.pinned && <Pin className="size-3 text-gold" />}
+                    <p className="truncate text-sm font-medium">{c.title}</p>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.body}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-xl border bg-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 font-display text-xl font-bold uppercase tracking-wide">
+              <CalendarDays className="size-4 text-gold" /> Próximos eventos
+            </h3>
+            <button
+              type="button"
+              onClick={() => props.onIrAba("eventos")}
+              className="text-xs text-gold hover:underline"
+            >
+              Calendário
+            </button>
+          </div>
+          {proximosEventos.length === 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {eventos.isError && ehTabelaPendente(eventos.error)
+                ? "Aguardando tabela events no Lovable."
+                : "Nenhum evento futuro agendado."}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {proximosEventos.map((e) => (
+                <li key={e.id} className="rounded-lg border bg-background/50 p-3">
+                  <p className="truncate text-sm font-medium">{e.title}</p>
+                  <p className="mt-0.5 font-mono text-[0.7rem] text-gold">
+                    {format(parseISO(e.starts_at), "dd/MM 'às' HH:mm", { locale: ptBR })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-xl border bg-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 font-display text-xl font-bold uppercase tracking-wide">
+              <Bell className="size-4 text-gold" /> Notificações
+            </h3>
+            {naoLidas.length > 0 && (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-[0.65rem] font-semibold text-primary-foreground">
+                {naoLidas.length}
+              </span>
+            )}
+          </div>
+          {(notificacoes.data ?? []).length === 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {notificacoes.isError && ehTabelaPendente(notificacoes.error)
+                ? "Aguardando tabela notifications no Lovable."
+                : "Sem notificações no momento."}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {(notificacoes.data ?? []).slice(0, 4).map((n) => (
+                <li
+                  key={n.id}
+                  className={cn(
+                    "rounded-lg border p-2.5 text-xs",
+                    !n.read_at ? "border-gold/40 bg-gold/[0.06]" : "bg-background/40 opacity-75",
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-foreground">{n.title}</p>
+                    {!n.read_at && (
+                      <button
+                        type="button"
+                        onClick={() => lerNotif.mutate(n.id)}
+                        className="shrink-0 text-[0.65rem] text-gold hover:underline"
+                      >
+                        Marcar lida
+                      </button>
+                    )}
+                  </div>
+                  {n.body && <p className="mt-0.5 text-muted-foreground">{n.body}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
 
       {/* Visão geral da organização */}
       <section className="rounded-xl border bg-card p-5 sm:p-6">

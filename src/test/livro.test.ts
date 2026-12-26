@@ -95,10 +95,15 @@ describe("livro de produção", () => {
     ).toEqual(["Beto"]);
   });
 
-  it("restringe a aba admin apenas para administradores", () => {
+  it("restringe a aba admin apenas para administradores e aceita as novas abas", () => {
     expect(normalizarAba("admin", false)).toBe("inicio");
     expect(normalizarAba("admin", true)).toBe("admin");
     expect(normalizarAba("caderno", false)).toBe("caderno");
+    expect(normalizarAba("eventos", false)).toBe("eventos");
+    expect(normalizarAba("forum", false)).toBe("forum");
+    expect(normalizarAba("chat", false)).toBe("chat");
+    expect(normalizarAba("promocao", false)).toBe("promocao");
+    expect(normalizarAba("consulta", false)).toBe("consulta");
     expect(normalizarAba("perfil", false)).toBe("perfil");
     expect(normalizarAba("invalida", true)).toBe("inicio");
   });

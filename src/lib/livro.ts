@@ -7,11 +7,32 @@ export type Cargo = (typeof CARGOS)[number];
 export const SITUACOES = ["Pendente", "Meta cumprida", "Inativo"] as const;
 export type Situacao = (typeof SITUACOES)[number];
 
-export const ABAS_BERLIN = ["inicio", "caderno", "perfil", "admin"] as const;
+export const ABAS_BERLIN = [
+  "inicio",
+  "caderno",
+  "eventos",
+  "forum",
+  "chat",
+  "promocao",
+  "consulta",
+  "perfil",
+  "admin",
+] as const;
 export type AbaBerlin = (typeof ABAS_BERLIN)[number];
 
 export function normalizarAba(valor: unknown, isAdmin: boolean): AbaBerlin {
-  if (valor === "caderno" || valor === "perfil" || valor === "inicio") return valor;
+  if (
+    valor === "inicio" ||
+    valor === "caderno" ||
+    valor === "eventos" ||
+    valor === "forum" ||
+    valor === "chat" ||
+    valor === "promocao" ||
+    valor === "consulta" ||
+    valor === "perfil"
+  ) {
+    return valor;
+  }
   if (valor === "admin" && isAdmin) return "admin";
   return "inicio";
 }
