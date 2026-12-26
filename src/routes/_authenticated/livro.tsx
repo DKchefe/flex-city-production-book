@@ -23,6 +23,7 @@ import { ConsultaTab } from "@/components/berlin/ConsultaTab";
 import { EventosTab } from "@/components/berlin/EventosTab";
 import { ForumTab } from "@/components/berlin/ForumTab";
 import { InicioTab } from "@/components/berlin/InicioTab";
+import { MetaGpLaranja } from "@/components/berlin/MetaGpLaranja";
 import { PerfilTab } from "@/components/berlin/PerfilTab";
 import { PromocaoTab } from "@/components/berlin/PromocaoTab";
 import { Livro } from "@/components/livro/Livro";
@@ -148,8 +149,11 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   const livro = useQuery({
     queryKey: ["livro", semana],
     queryFn: () => buscarSemana(semana),
+    refetchInterval: 30_000,
     placeholderData: keepPreviousData,
   });
+
+  const meuRegistro = livro.data?.find((m) => m.id === acesso.member_id);
 
   const responsaveis = useQuery({
     queryKey: ["responsaveis"],
@@ -284,6 +288,9 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
         )}
 
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+          {meuRegistro?.cargo === "Laranja" && !livro.isPlaceholderData && (
+            <MetaGpLaranja registro={meuRegistro} semana={semana} />
+          )}
           {abaAtiva === "inicio" && (
             <InicioTab
               acesso={acesso}
