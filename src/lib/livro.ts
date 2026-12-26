@@ -7,6 +7,15 @@ export type Cargo = (typeof CARGOS)[number];
 export const SITUACOES = ["Pendente", "Meta cumprida", "Inativo"] as const;
 export type Situacao = (typeof SITUACOES)[number];
 
+export const ABAS_BERLIN = ["inicio", "caderno", "perfil", "admin"] as const;
+export type AbaBerlin = (typeof ABAS_BERLIN)[number];
+
+export function normalizarAba(valor: unknown, isAdmin: boolean): AbaBerlin {
+  if (valor === "caderno" || valor === "perfil" || valor === "inicio") return valor;
+  if (valor === "admin" && isAdmin) return "admin";
+  return "inicio";
+}
+
 export const METRICAS = [
   { chave: "bucks", rotulo: "Bucks" },
   { chave: "gp", rotulo: "GP" },
@@ -29,11 +38,28 @@ export interface MembroSemana extends Producao {
   cargo: Cargo;
   /** Data de entrada na organização (aaaa-mm-dd). */
   entrada: string;
+  setor?: string;
+  responsavelId?: string | null;
 }
 
 export interface MembroValores extends Producao {
   nome: string;
   cargo: Cargo;
+  setor?: string;
+  responsavelId?: string | null;
+}
+
+export interface HistoricoSemana extends Producao {
+  semana: string;
+  atualizadoEm: string;
+}
+
+export interface FiltrosLivro {
+  busca: string;
+  situacao: "Todos" | Situacao;
+  cargo: "Todos" | Cargo;
+  setor: string;
+  responsavelId: string;
 }
 
 export const PRODUCAO_VAZIA: Producao = {
@@ -101,6 +127,41 @@ export function resumo(membros: MembroSemana[], semana: string) {
     bucks: membros.reduce((s, m) => s + m.bucks, 0),
     gp: membros.reduce((s, m) => s + m.gp, 0),
   };
+}
+
+export function filtrarMembros<T extends MembroSemana>(membros: T[], filtros: FiltrosLivro): T[] {
+  const termo = filtros.busca.trim().toLocaleLowerCase("pt-BR");
+  return membros.filter((m) => {
+    if (filtros.situacao !== "Todos" && m.situacao !== filtros.situacao) return false;
+    if (filtros.cargo !== "Todos" && m.cargo !== filtros.cargo) return false;
+    if (filtros.setor !== "Todos") {
+      const setorMembro = (m.setor ?? "").trim();
+      if (filtros.setor === "__sem_setor__") {
+        if (setorMembro !== "") return false;
+      } else if (setorMembro.toLocaleLowerCase("pt-BR") !== filtros.setor.toLocaleLowerCase("pt-BR")) {
+        return false;
+      }
+    }
+    if (filtros.responsavelId !== "Todos") {
+      const resp = m.responsavelId ?? null;
+      if (filtros.responsavelId === "__sem_responsavel__") {
+        if (resp !== null) return false;
+      } else if (resp !== filtros.responsavelId) {
+        return false;
+      }
+    }
+    if (termo && !m.nome.toLocaleLowerCase("pt-BR").includes(termo)) return false;
+    return true;
+  });
+}
+
+export function setoresUnicos(membros: MembroSemana[]): string[] {
+  const set = new Set<string>();
+  for (const m of membros) {
+    const s = (m.setor ?? "").trim();
+    if (s) set.add(s);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 const numero = new Intl.NumberFormat("pt-BR");

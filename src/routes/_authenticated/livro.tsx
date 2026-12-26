@@ -1,31 +1,60 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LogOut, Users } from "lucide-react";
+import { BookOpen, Home, LogOut, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Gerentes } from "@/components/livro/Gerentes";
+import { AdminTab } from "@/components/berlin/AdminTab";
+import { InicioTab } from "@/components/berlin/InicioTab";
+import { PerfilTab } from "@/components/berlin/PerfilTab";
 import { Livro } from "@/components/livro/Livro";
+import { SolicitarVinculo } from "@/components/livro/SolicitarVinculo";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { hojeISO, moverSemana, normalizarSemana, semanaDe } from "@/lib/livro";
+import { rotuloPapel, type AcessoLivro } from "@/lib/acesso";
 import {
-  buscarPapel,
+  hojeISO,
+  moverSemana,
+  normalizarAba,
+  normalizarSemana,
+  semanaDe,
+  type AbaBerlin,
+} from "@/lib/livro";
+import {
+  buscarResponsaveis,
   buscarSemana,
   mudarSituacao,
   removerMembro,
   salvarMembro,
 } from "@/lib/livro-dados";
+import { buscarAcesso } from "@/lib/vinculos-dados";
+import { cn } from "@/lib/utils";
 
-const TITULO = "Livro de Produção — Flex City";
+const TITULO = "Berlin — Central de Gerenciamento | Flex City";
 const DESCRICAO =
-  "Controle semanal da organização: integrantes, bucks, GP, entregas, serviços, metas e ranking dos mais produtivos.";
+  "Central oficial da organização Berlin no Flex City: painel individual, Caderno de Produção, histórico semanal, ranking e auditoria.";
+
+interface SearchLivro {
+  semana?: string;
+  tab?: AbaBerlin;
+}
 
 export const Route = createFileRoute("/_authenticated/livro")({
-  validateSearch: (search: Record<string, unknown>): { semana?: string } => {
-    const bruto = search["semana"];
-    const semana = normalizarSemana(typeof bruto === "string" ? bruto : undefined);
-    return semana ? { semana } : {};
+  validateSearch: (search: Record<string, unknown>): SearchLivro => {
+    const brutoSemana = search["semana"];
+    const semana = normalizarSemana(typeof brutoSemana === "string" ? brutoSemana : undefined);
+    const brutoTab = search["tab"];
+    const tab: AbaBerlin | undefined =
+      brutoTab === "inicio" ||
+      brutoTab === "caderno" ||
+      brutoTab === "perfil" ||
+      brutoTab === "admin"
+        ? brutoTab
+        : undefined;
+    return {
+      ...(semana ? { semana } : {}),
+      ...(tab ? { tab } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -42,13 +71,45 @@ export const Route = createFileRoute("/_authenticated/livro")({
 
 function Index() {
   const { user } = Route.useRouteContext();
-  const papel = useQuery({ queryKey: ["papel", user.id], queryFn: () => buscarPapel(user.id) });
+  const acesso = useQuery({ queryKey: ["acesso", user.id], queryFn: buscarAcesso });
   const sair = useSair();
-  if (papel.isPending) return <div className="min-h-screen" />;
-  if (!papel.data) {
-    return <Aguardando email={user.email} onRever={() => void papel.refetch()} onSair={sair} />;
+
+  if (acesso.isPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Carregando Central Berlin…
+      </div>
+    );
   }
-  return <LivroSalvo admin={papel.data === "admin"} email={user.email} onSair={sair} />;
+  if (acesso.isError) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4 py-10">
+        <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold">Berlin · Flex City</p>
+        <h1 className="mt-2 font-display text-3xl font-bold uppercase">
+          Não foi possível verificar seu acesso
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Tente recarregar ou verifique sua conexão com o servidor.
+        </p>
+        <div className="mt-6 flex gap-2">
+          <Button onClick={() => void acesso.refetch()}>Tentar de novo</Button>
+          <Button variant="ghost" onClick={sair}>
+            Sair
+          </Button>
+        </div>
+      </main>
+    );
+  }
+  if (!acesso.data.can_view) {
+    return (
+      <SolicitarVinculo
+        email={user.email}
+        onRever={() => void acesso.refetch()}
+        onSair={sair}
+      />
+    );
+  }
+  return <CentralBerlin acesso={acesso.data} email={user.email} onSair={sair} />;
 }
 
 function useSair() {
@@ -62,103 +123,209 @@ function useSair() {
   };
 }
 
-function Aguardando(props: { email: string; onRever: () => void; onSair: () => void }) {
-  const { email, onRever } = props;
-  return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4 py-10">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold">Aguardando liberação</p>
-      <h1 className="mt-2 font-display text-4xl font-bold uppercase leading-none">
-        Sua conta ainda não abre o livro
-      </h1>
-      <p className="mt-4 text-sm text-muted-foreground">
-        Peça a um administrador da organização para liberar <strong className="text-foreground">{email}</strong>{" "}
-        como gerente.
-      </p>
-      <div className="mt-6 flex gap-2">
-        <Button onClick={onRever}>Verificar de novo</Button>
-        <Button variant="ghost" onClick={props.onSair}>
-          Sair
-        </Button>
-      </div>
-    </main>
-  );
-}
-
-function LivroSalvo(props: { admin: boolean; email: string; onSair: () => void }) {
-  const { admin, email } = props;
+function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () => void }) {
+  const { acesso, email } = props;
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const [semanaAtual] = useState(() => semanaDe(new Date()));
-  const [gerentes, setGerentes] = useState(false);
   const semana = search.semana ?? semanaAtual;
+  const abaAtiva = normalizarAba(search.tab, acesso.admin);
 
   const livro = useQuery({
     queryKey: ["livro", semana],
     queryFn: () => buscarSemana(semana),
     placeholderData: keepPreviousData,
   });
-  const atualizar = () => queryClient.invalidateQueries({ queryKey: ["livro"] });
-  const salvar = useMutation({ mutationFn: salvarMembro, onSettled: atualizar });
+
+  const responsaveis = useQuery({
+    queryKey: ["responsaveis"],
+    queryFn: buscarResponsaveis,
+    enabled: acesso.admin,
+  });
+
+  const atualizarDados = () => {
+    void queryClient.invalidateQueries({ queryKey: ["livro"] });
+    void queryClient.invalidateQueries({ queryKey: ["historico-membro"] });
+    void queryClient.invalidateQueries({ queryKey: ["auditoria-admin"] });
+  };
+
+  const salvar = useMutation({ mutationFn: salvarMembro, onSettled: atualizarDados });
   const situacao = useMutation({
     mutationFn: mudarSituacao,
-    onError: () => toast.error("Não foi possível mudar a situação."),
-    onSettled: atualizar,
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Não foi possível mudar a situação."),
+    onSettled: atualizarDados,
   });
   const remover = useMutation({
     mutationFn: removerMembro,
     onSuccess: () => toast.success("Integrante removido"),
-    onError: () => toast.error("Não foi possível remover o integrante."),
-    onSettled: atualizar,
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Não foi possível remover o integrante."),
+    onSettled: atualizarDados,
   });
 
-  const irPara = (s: string) =>
-    navigate({ to: ".", search: s === semanaAtual ? {} : { semana: s } });
+  const atualizarSearch = (proximo: { semana?: string; tab?: AbaBerlin }) => {
+    const semFinal = proximo.semana ?? semana;
+    const abaFinal = proximo.tab ?? abaAtiva;
+    void navigate({
+      to: ".",
+      search: {
+        ...(semFinal === semanaAtual ? {} : { semana: semFinal }),
+        ...(abaFinal === "inicio" ? {} : { tab: abaFinal }),
+      },
+    });
+  };
+
+  const irSemana = (s: string) => atualizarSearch({ semana: s });
+  const irAba = (tab: AbaBerlin) => atualizarSearch({ tab });
+
+  const abas: { id: AbaBerlin; rotulo: string; icone: typeof Home }[] = [
+    { id: "inicio", rotulo: "Início", icone: Home },
+    { id: "caderno", rotulo: "Caderno", icone: BookOpen },
+    { id: "perfil", rotulo: "Perfil", icone: User },
+    ...(acesso.admin ? [{ id: "admin" as const, rotulo: "Administração", icone: ShieldCheck }] : []),
+  ];
 
   return (
-    <>
-      <Livro
-        semana={semana}
-        semanaAtual={semanaAtual}
-        membros={livro.data ?? []}
-        acoes={
-          <div className="flex shrink-0 gap-1">
-            {admin && (
-              <Button variant="outline" size="icon" aria-label="Gerentes" onClick={() => setGerentes(true)}>
-                <Users className="size-4" />
-              </Button>
-            )}
-            <Button variant="outline" size="icon" aria-label={`Sair (${email})`} onClick={props.onSair}>
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-gold/40 bg-primary font-display text-xl font-bold leading-none text-gold">
+              B
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-xl font-bold uppercase leading-none tracking-wide">
+                Berlin <span className="text-gold">Central</span>
+              </p>
+              <p className="truncate font-mono text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">
+                Flex City · {rotuloPapel(acesso.role, acesso.admin)}
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="Navegação principal" className="hidden items-center gap-1 md:flex">
+            {abas.map((aba) => {
+              const Icone = aba.icone;
+              const ativa = abaAtiva === aba.id;
+              return (
+                <button
+                  key={aba.id}
+                  type="button"
+                  onClick={() => irAba(aba.id)}
+                  aria-current={ativa ? "page" : undefined}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                    ativa
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Icone className="size-4" />
+                  {aba.rotulo}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={`Sair (${email})`}
+              title={`Sair (${email})`}
+              onClick={props.onSair}
+            >
               <LogOut className="size-4" />
             </Button>
           </div>
-        }
-        aviso={
-          livro.isError ? (
-            <p role="alert" className="mt-4 text-sm text-destructive">
-              Não foi possível carregar o livro. Recarregue a página.
-            </p>
-          ) : livro.isPending ? (
-            <p className="mt-4 text-sm text-muted-foreground">Carregando o livro…</p>
-          ) : null
-        }
-        onSemana={irPara}
-        onAnterior={() => irPara(moverSemana(semana, -1))}
-        onProxima={() => irPara(moverSemana(semana, 1))}
-        onSalvar={async (id, valores) => {
-          const hoje = hojeISO();
-          await salvar.mutateAsync({
-            id,
-            semana,
-            valores,
-            entrada: semana === semanaAtual || semana > hoje ? hoje : semana,
-          });
-          toast.success(id ? "Integrante atualizado" : "Integrante adicionado");
-        }}
-        onSituacao={(id, nova) => situacao.mutate({ id, semana, situacao: nova })}
-        onRemover={(id) => remover.mutate(id)}
-      />
-      {gerentes && <Gerentes onFechar={() => setGerentes(false)} />}
-    </>
+        </div>
+
+        {/* Navegação responsiva mobile */}
+        <nav
+          aria-label="Navegação mobile"
+          className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto border-t border-border/60 px-4 py-2 md:hidden"
+        >
+          {abas.map((aba) => {
+            const Icone = aba.icone;
+            const ativa = abaAtiva === aba.id;
+            return (
+              <button
+                key={aba.id}
+                type="button"
+                onClick={() => irAba(aba.id)}
+                aria-current={ativa ? "page" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  ativa
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <Icone className="size-3.5" />
+                {aba.rotulo}
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+        {abaAtiva === "inicio" && (
+          <InicioTab
+            acesso={acesso}
+            email={email}
+            semana={semana}
+            semanaAtual={semanaAtual}
+            membros={livro.data ?? []}
+            carregando={livro.isPending || livro.isFetching}
+            onSemana={irSemana}
+            onAnterior={() => irSemana(moverSemana(semana, -1))}
+            onProxima={() => irSemana(moverSemana(semana, 1))}
+            onIrAba={irAba}
+          />
+        )}
+
+        {abaAtiva === "caderno" && (
+          <Livro
+            semana={semana}
+            semanaAtual={semanaAtual}
+            membros={livro.data ?? []}
+            acesso={acesso}
+            responsaveis={responsaveis.data ?? []}
+            aviso={
+              livro.isError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  Não foi possível carregar o caderno. Recarregue a página.
+                </p>
+              ) : livro.isPending ? (
+                <p className="text-sm text-muted-foreground">Carregando o caderno…</p>
+              ) : null
+            }
+            onSemana={irSemana}
+            onAnterior={() => irSemana(moverSemana(semana, -1))}
+            onProxima={() => irSemana(moverSemana(semana, 1))}
+            onSalvar={async (id, valores) => {
+              const hoje = hojeISO();
+              await salvar.mutateAsync({
+                id,
+                semana,
+                valores,
+                incluirMetadados: acesso.admin,
+                entrada: semana === semanaAtual || semana > hoje ? hoje : semana,
+              });
+              toast.success(id ? "Registro atualizado" : "Integrante adicionado");
+            }}
+            onSituacao={(id, nova) => situacao.mutate({ id, semana, situacao: nova })}
+            onRemover={(id) => remover.mutate(id)}
+          />
+        )}
+
+        {abaAtiva === "perfil" && <PerfilTab acesso={acesso} email={email} />}
+
+        {abaAtiva === "admin" && acesso.admin && <AdminTab userIdAtual={acesso.user_id} />}
+      </main>
+    </div>
   );
 }

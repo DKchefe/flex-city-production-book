@@ -10,8 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 type Modo = "entrar" | "criar" | "recuperar";
 
 const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
-  entrar: { titulo: "Entrar no livro", botao: "Entrar" },
-  criar: { titulo: "Criar conta de gerente", botao: "Criar conta" },
+  entrar: { titulo: "Entrar na central", botao: "Entrar" },
+  criar: { titulo: "Criar conta Berlin", botao: "Criar conta" },
   recuperar: { titulo: "Recuperar senha", botao: "Enviar link" },
 };
 
@@ -67,13 +67,13 @@ export function Entrar() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-4 py-10">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-primary">Flex City</p>
-      <h1 className="font-display text-6xl font-bold uppercase leading-[0.9] tracking-tight">
-        Livro de
+      <p className="font-mono text-xs uppercase tracking-[0.35em] text-gold">Berlin · Flex City</p>
+      <h1 className="font-display text-6xl font-bold uppercase leading-[0.88] tracking-tight">
+        Central de
         <br />
-        Produção
+        <span className="text-primary">Gerenciamento</span>
       </h1>
-      <div className="mt-8 rounded-lg border bg-card p-5">
+      <div className="mt-8 rounded-lg border border-border/90 bg-card p-5 shadow-xl shadow-black/40">
         <h2 className="font-display text-2xl font-semibold uppercase tracking-wide">
           {TEXTOS[modo].titulo}
         </h2>
@@ -142,13 +142,13 @@ export function Entrar() {
 
         <div className="mt-5 grid gap-1 text-sm">
           {modo !== "entrar" && (
-            <button type="button" className="text-left text-primary hover:underline" onClick={() => trocar("entrar")}>
+            <button type="button" className="text-left text-gold hover:underline" onClick={() => trocar("entrar")}>
               Já tenho conta
             </button>
           )}
           {modo !== "criar" && (
-            <button type="button" className="text-left text-primary hover:underline" onClick={() => trocar("criar")}>
-              Criar conta de gerente
+            <button type="button" className="text-left text-gold hover:underline" onClick={() => trocar("criar")}>
+              Criar conta de integrante
             </button>
           )}
           {modo === "entrar" && (
@@ -159,7 +159,7 @@ export function Entrar() {
         </div>
       </div>
       <p className="mt-4 text-xs text-muted-foreground">
-        Contas novas só abrem o livro depois de liberadas por um administrador.
+        Após entrar, contas novas solicitam vínculo por nick e aguardam confirmação de Bigode ou Raul.
       </p>
     </main>
   );

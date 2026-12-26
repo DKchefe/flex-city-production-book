@@ -1,5 +1,16 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, Trophy } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 
 import {
   AlertDialog,
@@ -20,20 +31,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ehLeituraApenas, podeEditarIntegrante, podeGerenciarCadastro, type AcessoLivro } from "@/lib/acesso";
 import {
+  CARGOS,
   METRICAS,
   SITUACOES,
   ehNovo,
+  filtrarMembros,
   formatar,
   formatarBucks,
   ranking,
   resumo,
   rotuloSemana,
+  setoresUnicos,
+  type Cargo,
   type Metrica,
   type MembroSemana,
   type MembroValores,
   type Situacao,
 } from "@/lib/livro";
+import type { ResponsavelOpcao } from "@/lib/livro-dados";
 import { cn } from "@/lib/utils";
 
 import { MembroDialog } from "./MembroDialog";
@@ -42,7 +59,8 @@ interface Props {
   semana: string;
   semanaAtual: string;
   membros: MembroSemana[];
-  acoes?: ReactNode;
+  acesso: AcessoLivro;
+  responsaveis: ResponsavelOpcao[];
   aviso?: ReactNode;
   onSemana: (semana: string) => void;
   onAnterior: () => void;
@@ -52,9 +70,9 @@ interface Props {
   onRemover: (id: string) => void;
 }
 
-const COR_SITUACAO: Record<Situacao, string> = {
+export const COR_SITUACAO: Record<Situacao, string> = {
   Pendente: "border-gold/40 bg-gold/10 text-gold",
-  "Meta cumprida": "border-primary/40 bg-primary/10 text-primary",
+  "Meta cumprida": "border-success/40 bg-success/10 text-success",
   Inativo: "border-border bg-muted text-muted-foreground",
 };
 
@@ -62,102 +80,198 @@ const valorDe = (m: MembroSemana, metrica: Metrica) =>
   metrica === "bucks" ? formatarBucks(m.bucks) : formatar(m[metrica]);
 
 export function Livro(props: Props) {
-  const { semana, semanaAtual, membros } = props;
+  const { semana, semanaAtual, membros, acesso, responsaveis } = props;
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<"Todos" | Situacao>("Todos");
+  const [filtroSituacao, setFiltroSituacao] = useState<"Todos" | Situacao>("Todos");
+  const [filtroCargo, setFiltroCargo] = useState<"Todos" | Cargo>("Todos");
+  const [filtroSetor, setFiltroSetor] = useState("Todos");
+  const [filtroResponsavel, setFiltroResponsavel] = useState("Todos");
   const [metrica, setMetrica] = useState<Metrica>("bucks");
   const [editando, setEditando] = useState<MembroSemana | "novo" | null>(null);
   const [removendo, setRemovendo] = useState<MembroSemana | null>(null);
 
+  const podeAdicionar = podeGerenciarCadastro(acesso);
+  const somenteLeitura = ehLeituraApenas(acesso);
+
+  const nomesResponsaveis = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const r of responsaveis) mapa.set(r.userId, r.rotulo);
+    return mapa;
+  }, [responsaveis]);
+
+  const setores = useMemo(() => setoresUnicos(membros), [membros]);
   const numeros = useMemo(() => resumo(membros, semana), [membros, semana]);
   const podio = useMemo(() => ranking(membros, metrica).slice(0, 5), [membros, metrica]);
   const maior = podio[0]?.[metrica] ?? 0;
-  const visiveis = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    return membros.filter(
-      (m) =>
-        (filtro === "Todos" || m.situacao === filtro) &&
-        (!termo || m.nome.toLocaleLowerCase("pt-BR").includes(termo)),
+
+  const visiveis = useMemo(
+    () =>
+      filtrarMembros(membros, {
+        busca,
+        situacao: filtroSituacao,
+        cargo: filtroCargo,
+        setor: filtroSetor,
+        responsavelId: filtroResponsavel,
+      }),
+    [membros, busca, filtroSituacao, filtroCargo, filtroSetor, filtroResponsavel],
+  );
+
+  const temFiltros =
+    busca.trim() !== "" ||
+    filtroSituacao !== "Todos" ||
+    filtroCargo !== "Todos" ||
+    filtroSetor !== "Todos" ||
+    filtroResponsavel !== "Todos";
+
+  function limparFiltros() {
+    setBusca("");
+    setFiltroSituacao("Todos");
+    setFiltroCargo("Todos");
+    setFiltroSetor("Todos");
+    setFiltroResponsavel("Todos");
+  }
+
+  const seloSituacao = (m: MembroSemana) => {
+    const podeEditar = podeEditarIntegrante(acesso, m.id);
+    if (!podeEditar) {
+      return (
+        <span
+          className={cn(
+            "inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium",
+            COR_SITUACAO[m.situacao],
+          )}
+        >
+          {m.situacao}
+        </span>
+      );
+    }
+    return (
+      <Select value={m.situacao} onValueChange={(v) => props.onSituacao(m.id, v as Situacao)}>
+        <SelectTrigger
+          aria-label={`Situação da meta de ${m.nome}`}
+          className={cn("h-8 w-[9.5rem] rounded-full text-xs font-medium", COR_SITUACAO[m.situacao])}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SITUACOES.map((s) => (
+            <SelectItem key={s} value={s}>
+              {s}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     );
-  }, [membros, busca, filtro]);
+  };
 
-  const seletorSituacao = (m: MembroSemana) => (
-    <Select value={m.situacao} onValueChange={(v) => props.onSituacao(m.id, v as Situacao)}>
-      <SelectTrigger
-        aria-label={`Situação da meta de ${m.nome}`}
-        className={cn("h-8 w-[9.5rem] rounded-full text-xs font-medium", COR_SITUACAO[m.situacao])}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {SITUACOES.map((s) => (
-          <SelectItem key={s} value={s}>
-            {s}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-
-  const botoes = (m: MembroSemana) => (
-    <div className="flex shrink-0 gap-1">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Editar ${m.nome}`}
-        onClick={() => setEditando(m)}
-      >
-        <Pencil className="size-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Remover ${m.nome}`}
-        className="text-muted-foreground hover:text-destructive"
-        onClick={() => setRemovendo(m)}
-      >
-        <Trash2 className="size-4" />
-      </Button>
-    </div>
-  );
-
-  const identidade = (m: MembroSemana) => (
-    <div className="min-w-0">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="truncate font-medium">{m.nome}</span>
-        {ehNovo(m.entrada, semana) && (
-          <span className="shrink-0 rounded-sm bg-primary px-1.5 py-0.5 font-display text-[0.65rem] font-semibold uppercase leading-none tracking-wider text-primary-foreground">
-            Novo
-          </span>
+  const botoes = (m: MembroSemana) => {
+    const podeEditar = podeEditarIntegrante(acesso, m.id);
+    const podeRemover = acesso.admin;
+    if (!podeEditar && !podeRemover) return null;
+    return (
+      <div className="flex shrink-0 gap-1">
+        {podeEditar && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Editar ${m.nome}`}
+            onClick={() => setEditando(m)}
+          >
+            <Pencil className="size-4" />
+          </Button>
+        )}
+        {podeRemover && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Remover ${m.nome}`}
+            className="text-muted-foreground hover:text-destructive"
+            onClick={() => setRemovendo(m)}
+          >
+            <Trash2 className="size-4" />
+          </Button>
         )}
       </div>
-      <span className="text-xs uppercase tracking-wider text-muted-foreground">{m.cargo}</span>
-    </div>
-  );
+    );
+  };
+
+  const identidade = (m: MembroSemana) => {
+    const nomeResp = m.responsavelId ? nomesResponsaveis.get(m.responsavelId) : undefined;
+    const ehMeu = acesso.member_id === m.id;
+    return (
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="truncate font-medium">{m.nome}</span>
+          {ehMeu && (
+            <span className="shrink-0 rounded-sm border border-gold/40 bg-gold/10 px-1.5 py-0.5 font-mono text-[0.6rem] uppercase leading-none text-gold">
+              Você
+            </span>
+          )}
+          {ehNovo(m.entrada, semana) && (
+            <span className="shrink-0 rounded-sm bg-primary px-1.5 py-0.5 font-display text-[0.65rem] font-semibold uppercase leading-none tracking-wider text-primary-foreground">
+              Novo
+            </span>
+          )}
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="uppercase tracking-wider">{m.cargo}</span>
+          {m.setor && (
+            <>
+              <span>·</span>
+              <span>{m.setor}</span>
+            </>
+          )}
+          {nomeResp && (
+            <>
+              <span>·</span>
+              <span>Resp.: {nomeResp}</span>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-primary">Flex City</p>
-          <h1 className="font-display text-5xl font-bold uppercase leading-[0.9] tracking-tight sm:text-7xl">
-            Livro de
-            <br />
-            Produção
-          </h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-3xl font-bold uppercase tracking-wide sm:text-4xl">
+            Caderno de <span className="text-gold">Produção</span>
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Histórico semanal de produção, metas e ranking dos integrantes.
+          </p>
         </div>
-        {props.acoes}
-      </header>
+        <div className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground">
+          {somenteLeitura ? (
+            <>
+              <Lock className="size-3.5 text-gold" />
+              <span>Modo somente leitura</span>
+            </>
+          ) : acesso.admin ? (
+            <>
+              <ShieldCheck className="size-3.5 text-success" />
+              <span>Administração completa</span>
+            </>
+          ) : (
+            <>
+              <ShieldCheck className="size-3.5 text-gold" />
+              <span>Edição dos seus integrantes ({acesso.editable_ids.length})</span>
+            </>
+          )}
+        </div>
+      </div>
 
       {props.aviso}
 
-      <div className="mt-6 flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="icon" aria-label="Semana anterior" onClick={props.onAnterior}>
           <ChevronLeft className="size-4" />
         </Button>
         <div className="min-w-0 flex-1 rounded-md border bg-card px-4 py-2 text-center sm:flex-none sm:px-8">
           <p className="text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">
-            {semana === semanaAtual ? "Semana atual" : "Semana"}
+            {semana === semanaAtual ? "Semana atual" : "Histórico semanal"}
           </p>
           <p className="truncate font-mono text-sm font-medium">{rotuloSemana(semana)}</p>
         </div>
@@ -166,12 +280,12 @@ export function Livro(props: Props) {
         </Button>
         {semana !== semanaAtual && (
           <Button variant="ghost" size="sm" onClick={() => props.onSemana(semanaAtual)}>
-            Hoje
+            Semana atual
           </Button>
         )}
       </div>
 
-      <section aria-label="Resumo da semana" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Resumo da semana" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cartao
           rotulo="Integrantes"
           valor={formatar(numeros.total)}
@@ -188,11 +302,11 @@ export function Livro(props: Props) {
         <Cartao rotulo="GP da semana" valor={formatar(numeros.gp)} />
       </section>
 
-      <section className="mt-8 rounded-lg border bg-card p-4 sm:p-6">
+      <section className="rounded-lg border bg-card p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-display text-2xl font-semibold uppercase tracking-wide">
+          <h3 className="flex items-center gap-2 font-display text-2xl font-semibold uppercase tracking-wide">
             <Trophy className="size-5 text-gold" /> Ranking semanal
-          </h2>
+          </h3>
           <div className="flex rounded-md border p-0.5" role="group" aria-label="Ordenar ranking por">
             {METRICAS.map((m) => (
               <button
@@ -213,7 +327,7 @@ export function Livro(props: Props) {
           </div>
         </div>
         {podio.length === 0 ? (
-          <p className="mt-6 text-sm text-muted-foreground">
+          <p className="mt-5 text-sm text-muted-foreground">
             Ninguém pontuou nesta semana ainda. Registre a produção dos integrantes para montar o
             ranking.
           </p>
@@ -238,7 +352,10 @@ export function Livro(props: Props) {
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className={cn("h-full rounded-full", i === 0 ? "bg-gold" : "bg-primary")}
+                      className={cn(
+                        "h-full rounded-full transition-all duration-500 ease-out",
+                        i === 0 ? "bg-gold" : "bg-primary",
+                      )}
                       style={{ width: `${maior ? Math.max(4, (m[metrica] / maior) * 100) : 0}%` }}
                     />
                   </div>
@@ -252,32 +369,58 @@ export function Livro(props: Props) {
         )}
       </section>
 
-      <section className="mt-8">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl font-semibold uppercase tracking-wide">
-            Integrantes
-          </h2>
-          <Button onClick={() => setEditando("novo")}>
-            <Plus className="size-4" /> Adicionar integrante
-          </Button>
+          <h3 className="font-display text-2xl font-semibold uppercase tracking-wide">
+            Integrantes ({visiveis.length})
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {temFiltros && (
+              <Button variant="ghost" size="sm" onClick={limparFiltros}>
+                <RotateCcw className="size-3.5" /> Limpar filtros
+              </Button>
+            )}
+            {podeAdicionar && (
+              <Button onClick={() => setEditando("novo")}>
+                <Plus className="size-4" /> Adicionar integrante
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <div className="relative">
+
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative sm:col-span-2 lg:col-span-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               aria-label="Buscar integrante"
-              placeholder="Buscar por nome"
+              placeholder="Buscar nick…"
               className="pl-9"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />
           </div>
-          <Select value={filtro} onValueChange={(v) => setFiltro(v as "Todos" | Situacao)}>
-            <SelectTrigger aria-label="Filtrar por situação" className="w-[9.5rem]">
-              <SelectValue />
+          <Select value={filtroCargo} onValueChange={(v) => setFiltroCargo(v as "Todos" | Cargo)}>
+            <SelectTrigger aria-label="Filtrar por cargo">
+              <SelectValue placeholder="Cargo" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Todos">Todos</SelectItem>
+              <SelectItem value="Todos">Todos os cargos</SelectItem>
+              {CARGOS.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={filtroSituacao}
+            onValueChange={(v) => setFiltroSituacao(v as "Todos" | Situacao)}
+          >
+            <SelectTrigger aria-label="Filtrar por situação">
+              <SelectValue placeholder="Situação" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Todos">Todas as situações</SelectItem>
               {SITUACOES.map((s) => (
                 <SelectItem key={s} value={s}>
                   {s}
@@ -285,24 +428,60 @@ export function Livro(props: Props) {
               ))}
             </SelectContent>
           </Select>
+          <Select value={filtroSetor} onValueChange={setFiltroSetor}>
+            <SelectTrigger aria-label="Filtrar por setor">
+              <SelectValue placeholder="Setor" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Todos">Todos os setores</SelectItem>
+              {setores.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+              <SelectItem value="__sem_setor__">Sem setor</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filtroResponsavel} onValueChange={setFiltroResponsavel}>
+            <SelectTrigger aria-label="Filtrar por responsável">
+              <SelectValue placeholder="Responsável" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Todos">Todos os responsáveis</SelectItem>
+              {responsaveis.map((r) => (
+                <SelectItem key={r.userId} value={r.userId}>
+                  {r.rotulo}
+                </SelectItem>
+              ))}
+              <SelectItem value="__sem_responsavel__">Sem responsável</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {visiveis.length === 0 ? (
-          <div className="mt-4 rounded-lg border border-dashed p-8 text-center">
+          <div className="rounded-lg border border-dashed p-8 text-center">
             <p className="font-medium">
-              {membros.length === 0 ? "O livro está em branco" : "Nenhum integrante encontrado"}
+              {membros.length === 0 ? "O caderno está em branco" : "Nenhum integrante encontrado"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {membros.length === 0
-                ? "Adicione o primeiro integrante para começar a acompanhar a semana."
-                : "Mude a busca ou o filtro de situação."}
+                ? podeAdicionar
+                  ? "Adicione o primeiro integrante para começar a acompanhar a semana."
+                  : "Nenhum registro disponível para esta semana."
+                : "Ajuste a busca ou limpe os filtros aplicados."}
             </p>
           </div>
         ) : (
           <>
-            <ul className="mt-4 grid gap-3 md:hidden">
+            <ul className="grid gap-3 md:hidden">
               {visiveis.map((m) => (
-                <li key={m.id} className="rounded-lg border bg-card p-4">
+                <li
+                  key={m.id}
+                  className={cn(
+                    "rounded-lg border bg-card p-4",
+                    acesso.member_id === m.id && "border-gold/50",
+                  )}
+                >
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                     {identidade(m)}
                     {botoes(m)}
@@ -319,12 +498,12 @@ export function Livro(props: Props) {
                       </div>
                     ))}
                   </dl>
-                  <div className="mt-3">{seletorSituacao(m)}</div>
+                  <div className="mt-3">{seloSituacao(m)}</div>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-4 hidden overflow-x-auto rounded-lg border bg-card md:block">
+            <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
               <table className="w-full text-sm">
                 <thead className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
@@ -335,22 +514,30 @@ export function Livro(props: Props) {
                       </th>
                     ))}
                     <th className="px-4 py-3 font-medium">Situação da meta</th>
-                    <th className="px-4 py-3">
-                      <span className="sr-only">Ações</span>
-                    </th>
+                    {!somenteLeitura && (
+                      <th className="px-4 py-3">
+                        <span className="sr-only">Ações</span>
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {visiveis.map((m) => (
-                    <tr key={m.id} className={cn(m.situacao === "Inativo" && "opacity-60")}>
-                      <td className="max-w-64 px-4 py-3">{identidade(m)}</td>
+                    <tr
+                      key={m.id}
+                      className={cn(
+                        m.situacao === "Inativo" && "opacity-60",
+                        acesso.member_id === m.id && "bg-gold/[0.04]",
+                      )}
+                    >
+                      <td className="max-w-72 px-4 py-3">{identidade(m)}</td>
                       {METRICAS.map((x) => (
                         <td key={x.chave} className="px-4 py-3 text-right font-mono tabular-nums">
                           {valorDe(m, x.chave)}
                         </td>
                       ))}
-                      <td className="px-4 py-3">{seletorSituacao(m)}</td>
-                      <td className="px-2 py-3">{botoes(m)}</td>
+                      <td className="px-4 py-3">{seloSituacao(m)}</td>
+                      {!somenteLeitura && <td className="px-2 py-3">{botoes(m)}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -364,6 +551,8 @@ export function Livro(props: Props) {
         <MembroDialog
           membro={editando === "novo" ? null : editando}
           semana={semana}
+          admin={acesso.admin}
+          responsaveis={responsaveis}
           onFechar={() => setEditando(null)}
           onSalvar={(valores) => props.onSalvar(editando === "novo" ? null : editando.id, valores)}
         />
@@ -374,7 +563,7 @@ export function Livro(props: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle>Remover {removendo?.nome}?</AlertDialogTitle>
             <AlertDialogDescription>
-              O integrante sai do livro junto com a produção de todas as semanas. Para só pausar
+              O integrante sai do caderno junto com a produção de todas as semanas. Para só pausar
               alguém, marque a situação como Inativo.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -410,7 +599,7 @@ function Cartao(props: {
       <p
         className={cn(
           "mt-1 truncate font-display text-3xl font-bold leading-tight sm:text-4xl",
-          props.destaque && "text-primary",
+          props.destaque && "text-gold",
         )}
       >
         {props.valor}
@@ -418,7 +607,10 @@ function Cartao(props: {
       {props.detalhe && <p className="truncate text-xs text-muted-foreground">{props.detalhe}</p>}
       {props.barra !== undefined && (
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary" style={{ width: `${props.barra * 100}%` }} />
+          <div
+            className="h-full rounded-full bg-success transition-all duration-500 ease-out"
+            style={{ width: `${props.barra * 100}%` }}
+          />
         </div>
       )}
     </div>

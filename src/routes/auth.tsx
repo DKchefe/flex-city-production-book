@@ -3,8 +3,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Entrar } from "@/components/livro/Entrar";
 import { supabase } from "@/integrations/supabase/client";
 
-const TITULO = "Entrar — Livro de Produção";
-const DESCRICAO = "Acesso dos gerentes ao Livro de Produção da organização no Flex City.";
+const TITULO = "Entrar — Berlin | Flex City";
+const DESCRICAO = "Acesso dos integrantes e administradores à Central de Gerenciamento Berlin no Flex City.";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,

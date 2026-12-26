@@ -4,6 +4,7 @@ import {
   PRODUCAO_VAZIA,
   fimDaSemana,
   type Cargo,
+  type HistoricoSemana,
   type MembroSemana,
   type MembroValores,
   type Situacao,
@@ -17,6 +18,12 @@ export interface Conta {
   papel: Papel | null;
 }
 
+export interface ResponsavelOpcao {
+  userId: string;
+  rotulo: string;
+  cargo: string;
+}
+
 function falhar(erro: { message: string } | null): void {
   if (erro) throw new Error(erro.message);
 }
@@ -25,14 +32,18 @@ export async function buscarPapel(userId: string): Promise<Papel | null> {
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
   falhar(error);
   const papeis = (data ?? []).map((r) => r.role);
-  return papeis.includes("admin") ? "admin" : papeis.includes("gerente") ? "gerente" : null;
+  return papeis.includes("admin") || papeis.includes("bigode") || papeis.includes("raul")
+    ? "admin"
+    : papeis.includes("gerente")
+      ? "gerente"
+      : null;
 }
 
 export async function buscarSemana(semana: string): Promise<MembroSemana[]> {
   const [membros, registros] = await Promise.all([
     supabase
       .from("members")
-      .select("id, name, rank, joined_on")
+      .select("id, name, rank, joined_on, sector, responsible_user_id")
       .lte("joined_on", fimDaSemana(semana))
       .order("name")
       .order("id"),
@@ -51,6 +62,8 @@ export async function buscarSemana(semana: string): Promise<MembroSemana[]> {
       nome: m.name,
       cargo: m.rank as Cargo,
       entrada: m.joined_on,
+      setor: m.sector ?? "",
+      responsavelId: m.responsible_user_id ?? null,
       ...(r
         ? {
             bucks: Number(r.bucks),
@@ -64,60 +77,143 @@ export async function buscarSemana(semana: string): Promise<MembroSemana[]> {
   });
 }
 
+export async function buscarHistoricoMembro(memberId: string): Promise<HistoricoSemana[]> {
+  const { data, error } = await supabase
+    .from("weekly_records")
+    .select("week_start, bucks, gp, deliveries, services, status, updated_at")
+    .eq("member_id", memberId)
+    .order("week_start", { ascending: false })
+    .limit(24);
+  falhar(error);
+  return (data ?? []).map((r) => ({
+    semana: r.week_start,
+    bucks: Number(r.bucks),
+    gp: r.gp,
+    entregas: r.deliveries,
+    servicos: r.services,
+    situacao: r.status as Situacao,
+    atualizadoEm: r.updated_at,
+  }));
+}
+
+export async function buscarMembroVinculado(memberId: string): Promise<{
+  id: string;
+  nome: string;
+  cargo: Cargo;
+  entrada: string;
+  setor: string;
+  responsavelId: string | null;
+} | null> {
+  const { data, error } = await supabase
+    .from("members")
+    .select("id, name, rank, joined_on, sector, responsible_user_id")
+    .eq("id", memberId)
+    .maybeSingle();
+  falhar(error);
+  if (!data) return null;
+  return {
+    id: data.id,
+    nome: data.name,
+    cargo: data.rank as Cargo,
+    entrada: data.joined_on,
+    setor: data.sector ?? "",
+    responsavelId: data.responsible_user_id ?? null,
+  };
+}
+
+export async function buscarResponsaveis(): Promise<ResponsavelOpcao[]> {
+  const [vinculos, perfis, papeis] = await Promise.all([
+    supabase.from("member_links").select("user_id, members(name, rank)").order("user_id"),
+    supabase.from("profiles").select("id, email").order("created_at"),
+    supabase.from("user_roles").select("user_id, role"),
+  ]);
+  falhar(vinculos.error);
+  falhar(perfis.error);
+  falhar(papeis.error);
+
+  const cargoPorUser = new Map<string, string>();
+  for (const r of papeis.data ?? []) {
+    if (["admin", "bigode", "raul", "gerente"].includes(r.role)) {
+      const atual = cargoPorUser.get(r.user_id);
+      if (!atual || r.role === "admin" || r.role === "bigode" || r.role === "raul") {
+        cargoPorUser.set(r.user_id, r.role);
+      }
+    }
+  }
+
+  const emailPorUser = new Map((perfis.data ?? []).map((p) => [p.id, p.email]));
+  const nomePorUser = new Map<string, { nome: string; cargo: string }>();
+  for (const v of vinculos.data ?? []) {
+    const membro = v.members as { name: string; rank: string } | null;
+    if (membro) {
+      nomePorUser.set(v.user_id, { nome: membro.name, cargo: membro.rank });
+    }
+  }
+
+  const opcoes: ResponsavelOpcao[] = [];
+  for (const [userId, role] of cargoPorUser.entries()) {
+    const vinculado = nomePorUser.get(userId);
+    const email = emailPorUser.get(userId) ?? "";
+    opcoes.push({
+      userId,
+      rotulo: vinculado ? vinculado.nome : email || userId.slice(0, 8),
+      cargo: vinculado ? vinculado.cargo : role === "admin" ? "Administrador" : role,
+    });
+  }
+  return opcoes.sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+}
+
+/**
+ * Gravação atômica via RPC `save_book_member` (SECURITY INVOKER):
+ * respeita RLS (`is_berlin_admin`, `can_edit_member`), trigger `guard_member_metadata`
+ * e grava automaticamente em `administrative_audit`.
+ */
 export async function salvarMembro(input: {
   id: string | null;
   semana: string;
   entrada: string;
   valores: MembroValores;
-}): Promise<void> {
-  const { id, semana, entrada, valores } = input;
-  let membroId = id;
-  if (membroId) {
-    const { error } = await supabase
-      .from("members")
-      .update({ name: valores.nome, rank: valores.cargo })
-      .eq("id", membroId);
-    falhar(error);
-  } else {
-    const { data, error } = await supabase
-      .from("members")
-      .insert({ name: valores.nome, rank: valores.cargo, joined_on: entrada })
-      .select("id")
-      .single();
-    falhar(error);
-    membroId = data?.id ?? null;
+  incluirMetadados?: boolean;
+}): Promise<string> {
+  const { id, semana, entrada, valores, incluirMetadados = true } = input;
+  const payload: Record<string, string | number | null> = {
+    nome: valores.nome,
+    cargo: valores.cargo,
+    bucks: valores.bucks,
+    gp: valores.gp,
+    entregas: valores.entregas,
+    servicos: valores.servicos,
+    situacao: valores.situacao,
+  };
+  if (incluirMetadados) {
+    payload["setor"] = (valores.setor ?? "").trim();
+    payload["responsavel"] = valores.responsavelId ?? "";
   }
-  if (!membroId) throw new Error("Integrante não encontrado.");
-  const { error } = await supabase.from("weekly_records").upsert(
-    {
-      member_id: membroId,
-      week_start: semana,
-      bucks: valores.bucks,
-      gp: valores.gp,
-      deliveries: valores.entregas,
-      services: valores.servicos,
-      status: valores.situacao,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "member_id,week_start" },
-  );
+  const { data, error } = await supabase.rpc("save_book_member", {
+    _member_id: (id ?? null) as unknown as string,
+    _week: semana,
+    _joined: entrada,
+    _values: payload,
+  });
   falhar(error);
+  if (!data) throw new Error("Integrante não encontrado ou sem permissão.");
+  return data;
 }
 
+/**
+ * Atualização atômica de situação via RPC `set_book_status` (SECURITY INVOKER):
+ * respeita RLS e gera registro automático em `administrative_audit`.
+ */
 export async function mudarSituacao(input: {
   id: string;
   semana: string;
   situacao: Situacao;
 }): Promise<void> {
-  const { error } = await supabase.from("weekly_records").upsert(
-    {
-      member_id: input.id,
-      week_start: input.semana,
-      status: input.situacao,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "member_id,week_start" },
-  );
+  const { error } = await supabase.rpc("set_book_status", {
+    _member_id: input.id,
+    _week: input.semana,
+    _status: input.situacao,
+  });
   falhar(error);
 }
 
@@ -138,7 +234,12 @@ export async function buscarContas(): Promise<Conta[]> {
     return {
       id: p.id,
       email: p.email,
-      papel: dele.includes("admin") ? "admin" : dele.includes("gerente") ? "gerente" : null,
+      papel:
+        dele.includes("admin") || dele.includes("bigode") || dele.includes("raul")
+          ? "admin"
+          : dele.includes("gerente")
+            ? "gerente"
+            : null,
     };
   });
 }

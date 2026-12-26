@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { ehNovo, ranking, resumo, semanaDe, type MembroSemana } from "@/lib/livro";
+import {
+  ehNovo,
+  filtrarMembros,
+  normalizarAba,
+  ranking,
+  resumo,
+  semanaDe,
+  setoresUnicos,
+  type MembroSemana,
+} from "@/lib/livro";
 
 const membro = (nome: string, extra: Partial<MembroSemana> = {}): MembroSemana => ({
   id: nome,
@@ -48,5 +57,49 @@ describe("livro de produção", () => {
       bucks: 15,
     });
     expect(ehNovo("2026-12-28", "2026-12-21")).toBe(false);
+  });
+
+  it("filtra por nick, cargo, situação, setor e responsável", () => {
+    const lista = [
+      membro("Carlos", { cargo: "Gerente", setor: "Finanças", responsavelId: "u1", situacao: "Meta cumprida" }),
+      membro("Ana", { cargo: "Laranja", setor: "Rotas", responsavelId: "u1", situacao: "Pendente" }),
+      membro("Beto", { cargo: "Novato", setor: "", responsavelId: null, situacao: "Pendente" }),
+    ];
+    expect(setoresUnicos(lista)).toEqual(["Finanças", "Rotas"]);
+    expect(
+      filtrarMembros(lista, {
+        busca: "",
+        cargo: "Laranja",
+        situacao: "Todos",
+        setor: "Todos",
+        responsavelId: "Todos",
+      }).map((m) => m.nome),
+    ).toEqual(["Ana"]);
+    expect(
+      filtrarMembros(lista, {
+        busca: "car",
+        cargo: "Todos",
+        situacao: "Meta cumprida",
+        setor: "Finanças",
+        responsavelId: "u1",
+      }).map((m) => m.nome),
+    ).toEqual(["Carlos"]);
+    expect(
+      filtrarMembros(lista, {
+        busca: "",
+        cargo: "Todos",
+        situacao: "Todos",
+        setor: "__sem_setor__",
+        responsavelId: "__sem_responsavel__",
+      }).map((m) => m.nome),
+    ).toEqual(["Beto"]);
+  });
+
+  it("restringe a aba admin apenas para administradores", () => {
+    expect(normalizarAba("admin", false)).toBe("inicio");
+    expect(normalizarAba("admin", true)).toBe("admin");
+    expect(normalizarAba("caderno", false)).toBe("caderno");
+    expect(normalizarAba("perfil", false)).toBe("perfil");
+    expect(normalizarAba("invalida", true)).toBe("inicio");
   });
 });

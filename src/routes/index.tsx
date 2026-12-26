@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-const TITULO = "Livro de Produção — Flex City";
+const TITULO = "Berlin — Central de Gerenciamento | Flex City";
 const DESCRICAO =
-  "Controle semanal da organização: integrantes, bucks, GP, entregas, serviços, metas e ranking dos mais produtivos.";
+  "Central oficial da organização Berlin no Flex City: Caderno de Produção, metas semanais, desempenho e gestão de integrantes.";
 
 // The app has no public page: / sends everyone to the book, whose gate asks for sign-in.
 export const Route = createFileRoute("/")({
