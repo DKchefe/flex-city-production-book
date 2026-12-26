@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AvatarPerfil } from "@/components/berlin/Avatar";
 import { AdminTab } from "@/components/berlin/AdminTab";
 import { ChatTab } from "@/components/berlin/ChatTab";
 import { ConsultaTab } from "@/components/berlin/ConsultaTab";
@@ -47,6 +48,7 @@ import {
   removerMembro,
   salvarMembro,
 } from "@/lib/livro-dados";
+import { useMeuPerfil } from "@/lib/perfil";
 import { buscarAcesso } from "@/lib/vinculos-dados";
 import { cn } from "@/lib/utils";
 
@@ -145,6 +147,7 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   const semana = search.semana ?? semanaAtual;
   const abaAtiva = normalizarAba(search.tab, acesso.admin);
   const [menuAberto, setMenuAberto] = useState(false);
+  const perfil = useMeuPerfil(acesso.user_id);
 
   const livro = useQuery({
     queryKey: ["livro", semana],
@@ -239,6 +242,9 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <button type="button" aria-label="Abrir meu perfil" onClick={() => irAba("perfil")}>
+              <AvatarPerfil src={perfil.data?.avatar} className="size-9" />
+            </button>
             <Button
               variant="outline"
               size="icon"

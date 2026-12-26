@@ -1,14 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, Mail, Shield, User } from "lucide-react";
+import { Calendar, Mail, Shield } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { COR_SITUACAO } from "@/components/livro/Livro";
 import { rotuloPapel, type AcessoLivro } from "@/lib/acesso";
 import { formatar, formatarBucks, rotuloSemana } from "@/lib/livro";
 import { buscarHistoricoMembro, buscarMembroVinculado } from "@/lib/livro-dados";
+import { useMeuPerfil } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
+
+import { AvatarPerfil } from "./Avatar";
+import { EditarPerfil } from "./EditarPerfil";
 
 interface Props {
   acesso: AcessoLivro;
@@ -16,6 +20,7 @@ interface Props {
 }
 
 export function PerfilTab({ acesso, email }: Props) {
+  const perfil = useMeuPerfil(acesso.user_id);
   const membro = useQuery({
     queryKey: ["membro-vinculado", acesso.member_id],
     queryFn: () => buscarMembroVinculado(acesso.member_id!),
@@ -61,12 +66,10 @@ export function PerfilTab({ acesso, email }: Props) {
 
       <section className="rounded-xl border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex size-16 items-center justify-center rounded-full border border-gold/40 bg-primary/20 text-gold">
-            <User className="size-8" />
-          </div>
+          <AvatarPerfil src={perfil.data?.avatar} className="size-16" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-display text-3xl font-bold uppercase leading-none">
-              {membro.data?.nome ?? email}
+              {perfil.data?.nome || membro.data?.nome || email}
             </h3>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
@@ -92,6 +95,8 @@ export function PerfilTab({ acesso, email }: Props) {
           </div>
         </div>
       </section>
+
+      {perfil.data && <EditarPerfil inicial={perfil.data} />}
 
       {!acesso.member_id ? (
         <section className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
