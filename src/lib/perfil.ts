@@ -1,53 +1,167 @@
+
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 
-// O avatar vai nos metadados da conta, que viajam no token de login: precisa ser pequeno.
-const LIMITE_AVATAR = 4000;
+const BUCKET_FOTOS = "berlin-profile-photos";
 
-/** Os metadados são editáveis pelo usuário: nunca use para permissões. */
 export function lerPerfil(metadados: Record<string, unknown> | undefined) {
   const nome = metadados?.["perfil_nome"];
-  const avatar = metadados?.["perfil_avatar"];
+
   return {
     nome: typeof nome === "string" ? nome : "",
-    avatar: typeof avatar === "string" && avatar.startsWith("data:image/jpeg;") ? avatar : "",
+    avatar: "",
   };
 }
 
-export function useMeuPerfil(userId: string) {
+export function useMeuPerfil(userId: string, memberId?: string | null) {
   return useQuery({
-    queryKey: ["meu-perfil", userId],
+    queryKey: ["meu-perfil", userId, memberId],
     queryFn: async () => {
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
-      return lerPerfil(data.user.user_metadata);
+
+      const perfil = lerPerfil(data.user.user_metadata);
+      let avatar = "";
+
+      if (memberId) {
+        const { data: foto, error: erroFoto } = await supabase
+          .from("member_profile_photos")
+          .select("storage_path, updated_at")
+          .eq("member_id", memberId)
+          .maybeSingle();
+
+        if (erroFoto) throw erroFoto;
+
+        if (foto?.storage_path) {
+          const { data: url } = supabase.storage
+            .from(BUCKET_FOTOS)
+            .getPublicUrl(foto.storage_path);
+
+          avatar = `${url.publicUrl}?v=${encodeURIComponent(foto.updated_at)}`;
+        }
+      }
+
+      return { ...perfil, avatar };
+    },
+    enabled: Boolean(userId),
+  });
+}
+
+export async function salvarPerfil(input: {
+  nome: string;
+  memberId: string;
+  avatar?: File | null;
+}): Promise<void> {
+  const { data: sessao, error: erroSessao } = await supabase.auth.getUser();
+  if (erroSessao) throw erroSessao;
+
+  const usuario = sessao.user;
+
+  if (!usuario) {
+    throw new Error("Você precisa estar conectado.");
+  }
+
+  const { error: erroNome } = await supabase.auth.updateUser({
+    data: {
+      perfil_nome: input.nome.trim().slice(0, 32),
     },
   });
+
+  if (erroNome) throw erroNome;
+
+  if (input.avatar === undefined) return;
+
+  const { data: fotoAtual, error: erroBusca } = await supabase
+    .from("member_profile_photos")
+    .select("storage_path")
+    .eq("member_id", input.memberId)
+    .maybeSingle();
+
+  if (erroBusca) throw erroBusca;
+
+  if (input.avatar === null) {
+    if (fotoAtual?.storage_path) {
+      const { error: erroRemocao } = await supabase.storage
+        .from(BUCKET_FOTOS)
+        .remove([fotoAtual.storage_path]);
+
+      if (erroRemocao) throw erroRemocao;
+
+      const { error: erroTabela } = await supabase
+        .from("member_profile_photos")
+        .delete()
+        .eq("member_id", input.memberId);
+
+      if (erroTabela) throw erroTabela;
+    }
+
+    return;
+  }
+
+  const caminho = `${usuario.id}/${input.memberId}/${crypto.randomUUID()}.jpg`;
+
+  const { error: erroUpload } = await supabase.storage
+    .from(BUCKET_FOTOS)
+    .upload(caminho, input.avatar, {
+      contentType: "image/jpeg",
+      upsert: false,
+    });
+
+  if (erroUpload) throw erroUpload;
+
+  const { error: erroRegistro } = await supabase
+    .from("member_profile_photos")
+    .upsert(
+      {
+        member_id: input.memberId,
+        user_id: usuario.id,
+        storage_path: caminho,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "member_id" },
+    );
+
+  if (erroRegistro) {
+    await supabase.storage.from(BUCKET_FOTOS).remove([caminho]);
+    throw erroRegistro;
+  }
+
+  if (fotoAtual?.storage_path) {
+    await supabase.storage
+      .from(BUCKET_FOTOS)
+      .remove([fotoAtual.storage_path]);
+  }
 }
 
-export async function salvarPerfil(input: { nome: string; avatar: string }): Promise<void> {
-  const { error } = await supabase.auth.updateUser({
-    data: { perfil_nome: input.nome.trim().slice(0, 32), perfil_avatar: input.avatar },
-  });
-  if (error) throw error;
-}
-
-/** Recorta o centro da imagem em um quadrado de 96 px e comprime em JPEG. */
-export async function prepararAvatar(arquivo: File): Promise<string> {
+/** Redimensiona e comprime a foto em JPEG. */
+export async function prepararAvatar(arquivo: File): Promise<File> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(arquivo.type)) {
     throw new Error("Escolha uma imagem JPG, PNG ou WEBP.");
   }
-  if (arquivo.size > 5 * 1024 * 1024) throw new Error("A imagem deve ter até 5 MB.");
+
+  if (arquivo.size > 5 * 1024 * 1024) {
+    throw new Error("A imagem deve ter até 5 MB.");
+  }
 
   const imagem = await createImageBitmap(arquivo);
   const tela = document.createElement("canvas");
-  tela.width = tela.height = 96;
+
+  tela.width = 96;
+  tela.height = 96;
+
   const contexto = tela.getContext("2d");
-  if (!contexto) throw new Error("Seu navegador não conseguiu processar a imagem.");
+
+  if (!contexto) {
+    imagem.close();
+    throw new Error("Seu navegador não conseguiu processar a imagem.");
+  }
+
   const lado = Math.min(imagem.width, imagem.height);
+
   contexto.fillStyle = "#fff";
   contexto.fillRect(0, 0, 96, 96);
+
   contexto.drawImage(
     imagem,
     (imagem.width - lado) / 2,
@@ -59,11 +173,20 @@ export async function prepararAvatar(arquivo: File): Promise<string> {
     96,
     96,
   );
+
   imagem.close();
 
-  for (const qualidade of [0.8, 0.65, 0.5, 0.35, 0.2]) {
-    const resultado = tela.toDataURL("image/jpeg", qualidade);
-    if (resultado.length <= LIMITE_AVATAR) return resultado;
-  }
-  throw new Error("Imagem detalhada demais. Escolha outra.");
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    tela.toBlob(
+      (resultado) => {
+        if (resultado) resolve(resultado);
+        else reject(new Error("Não foi possível preparar a imagem."));
+      },
+      "image/jpeg",
+      0.8,
+    );
+  });
+
+  return new File([blob], "avatar.jpg", { type: "image/jpeg" });
 }
+
