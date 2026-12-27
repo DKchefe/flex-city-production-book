@@ -4,12 +4,16 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   ArrowLeft,
+  File,
+  Image as ImageIcon,
   Lock,
   MessageSquare,
+  Paperclip,
   Plus,
   Send,
   Trash2,
   Unlock,
+  Upload,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
