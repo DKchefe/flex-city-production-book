@@ -4,6 +4,14 @@ import {
   Award,
   BookOpen,
   CalendarDays,
+  import {
+  Award,
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  Home,
+  LogOut,
+  Menu,
   Home,
   LogOut,
   Menu,
@@ -13,6 +21,7 @@ import {
   ShieldCheck,
   User,
   X,
+
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
