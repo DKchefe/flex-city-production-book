@@ -109,7 +109,7 @@ export function InicioTab(props: Props) {
   });
 
   const lerNotif = useMutation({
-    mutationFn: marcarNotificacaoLida,
+  mutationFn: (id: string) => marcarNotificacaoLida(id, acesso.user_id),
     onSuccess: () =>
       void queryClient.invalidateQueries({ queryKey: ["notificacoes-berlin", acesso.user_id] }),
   });
