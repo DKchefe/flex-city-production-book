@@ -49,7 +49,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { SchemaPendenteBanner } from "./SchemaPendenteBanner";
-
+import { GerenciadorPermissoesRecrutamento } from "./GerenciadorPermissoesRecrutamento";
 interface Props {
   userIdAtual: string;
   semana: string;
