@@ -142,18 +142,22 @@ export const Route = createFileRoute("/api/berlin-fm/discord")({
 
           const djsById = new Map(djs.map((dj: any) => [dj.id, dj]));
 
-          const transmissions = (transmissionRows ?? []).map(
-            (transmission: {
-              id: string;
-              dj_id: string;
-              discord_guild_id: string | null;
-              voice_channel_id: string | null;
-              started_at: string;
-            }) => ({
-              ...transmission,
-              dj: djsById.get(transmission.dj_id) ?? null,
-            }),
-          );
+          const transmissions = (transmissionRows ?? [])
+            .filter((transmission: { dj_id: string }) =>
+              djsById.has(transmission.dj_id),
+            )
+            .map(
+              (transmission: {
+                id: string;
+                dj_id: string;
+                discord_guild_id: string | null;
+                voice_channel_id: string | null;
+                started_at: string;
+              }) => ({
+                ...transmission,
+                dj: djsById.get(transmission.dj_id),
+              }),
+            );
 
           return Response.json(
             {
