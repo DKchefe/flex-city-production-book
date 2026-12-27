@@ -164,24 +164,29 @@ function PainelRecrutamento() {
     },
   });
 
-  const registrar = useMutation({
-    mutationFn: registrarRecrutamento,
-    onSuccess: () => {
-      toast.success(
-        "Integrante registrado no Caderno como Novato!"
-      );
+ const registrar = useMutation({
+  mutationFn: registrarRecrutamento,
+  onSuccess: (code) => {
+    toast.success("Integrante registrado no Caderno!");
 
-      setNicknameJogo("");
-      setGameIdJogo("");
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível registrar o integrante."
-      );
-    },
-  });
+    window.prompt(
+      "Copie este código e envie ao integrante por mensagem privada no Flex City. Ele será exibido apenas agora:",
+      code
+    );
+
+    setNicknameJogo("");
+    setGameIdJogo("");
+
+    void queryClient.invalidateQueries();
+  },
+  onError: (error) => {
+    toast.error(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível registrar o integrante."
+    );
+  },
+});
 
   function enviarRecrutamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
