@@ -174,25 +174,64 @@ export function EventosTab({ acesso }: Props) {
             </div>
           ) : (
             <ul className="grid gap-4">
-              {filtrados.map((evento) => (
-                <CartaoEvento
-                  key={evento.id}
-                  evento={evento}
-                  presencas={presencas.filter((p) => p.event_id === evento.id)}
-                  meuUserId={acesso.user_id}
-                  podeGerenciar={podeGerenciar}
-                  atualizando={rsvpMutation.isPending}
-                  onRsvp={(status) =>
-                    rsvpMutation.mutate({
-                      event_id: evento.id,
-                      user_id: acesso.user_id,
-                      member_id: acesso.member_id,
-                      status,
-                    })
-                  }
-                  onRemover={() => removerMutation.mutate(evento.id)}
-                />
-              ))}
+              {filtrados.map((evento) => function 
+              CartaoEvento({
+  evento,
+  podeGerenciar,
+  onRemover,
+}: {
+  evento: EventoBerlin;
+  podeGerenciar: boolean;
+  onRemover: () => void;
+}) {
+  const data = parseISO(evento.starts_at);
+
+  return (
+    <li className="rounded-xl border bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-gold">
+            <span className="inline-flex items-center gap-1 font-mono">
+              <Clock className="size-3.5" />
+              {format(data, "EEE, dd MMM yyyy 'às' HH:mm", {
+                locale: ptBR,
+              })}
+            </span>
+
+            {evento.location && (
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <MapPin className="size-3.5" />
+                {evento.location}
+              </span>
+            )}
+          </div>
+
+          <h4 className="font-display text-2xl font-bold uppercase tracking-wide">
+            {evento.title}
+          </h4>
+
+          {evento.description && (
+            <p className="text-sm text-muted-foreground">
+              {evento.description}
+            </p>
+          )}
+        </div>
+
+        {podeGerenciar && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Remover evento ${evento.title}`}
+            className="text-muted-foreground hover:text-destructive"
+            onClick={onRemover}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+})}
             </ul>
           )}
         </section>
