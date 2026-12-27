@@ -119,6 +119,76 @@ function RecrutamentoPage() {
 
         <section className="rounded-xl border border-white/10 bg-[#11151d] p-6 shadow-2xl sm:p-9">
           {etapa === "formulario" && (
+                <div className="mb-8 rounded-xl border border-amber-500/20 bg-[#090b10] p-5">
+            <h2 className="text-xl font-bold text-amber-400">
+              Já realizou seu recrutamento?
+            </h2>
+
+            <p className="mt-2 text-sm text-zinc-400">
+              Consulte o resultado da sua inscrição utilizando seu nickname
+              e seu ID do Flex City.
+            </p>
+
+            <div className="mt-5 space-y-4">
+              <input
+                value={consultaNickname}
+                onChange={(e) => setConsultaNickname(e.target.value)}
+                placeholder="Seu nickname no jogo"
+                maxLength={80}
+                className="w-full rounded-lg border border-white/10 bg-[#11151d] px-4 py-3 text-white outline-none focus:border-amber-500"
+              />
+
+              <input
+                value={consultaGameId}
+                onChange={(e) => setConsultaGameId(e.target.value)}
+                placeholder="Seu ID do jogo"
+                maxLength={50}
+                className="w-full rounded-lg border border-white/10 bg-[#11151d] px-4 py-3 text-white outline-none focus:border-amber-500"
+              />
+
+              <button
+                type="button"
+                onClick={consultarAprovacao}
+                disabled={consultando}
+                className="w-full rounded-lg border border-amber-500 px-5 py-3 font-bold text-amber-400 transition hover:bg-amber-500/10 disabled:opacity-50"
+              >
+                {consultando ? "Consultando..." : "Consultar minha inscrição"}
+              </button>
+
+              {consultaStatus && (
+                <div className="rounded-lg border border-white/10 bg-[#11151d] p-4">
+                  {consultaStatus === "Aprovado" ? (
+                    <>
+                      <p className="font-bold text-green-400">
+                        Inscrição aprovada!
+                      </p>
+                      <p className="mt-2 text-sm text-zinc-300">
+                        Sua entrada na Berlin foi aprovada. Você já pode
+                        prosseguir para a criação da sua conta.
+                      </p>
+                      <a
+                        href="/auth"
+                        className="mt-4 block rounded-lg bg-amber-500 px-4 py-3 text-center font-bold text-black hover:bg-amber-400"
+                      >
+                        Criar minha conta Berlin
+                      </a>
+                    </>
+                  ) : consultaStatus === "Pendente" ? (
+                    <p className="text-amber-400">
+                      Sua inscrição ainda está em análise. Aguarde a equipe
+                      de recrutamento.
+                    </p>
+                  ) : consultaStatus === "Recusado" ? (
+                    <p className="text-red-400">
+                      Sua inscrição não foi aprovada pela equipe Berlin.
+                    </p>
+                  ) : (
+                    <p className="text-zinc-300">{consultaStatus}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
             <>
               <h2 className="text-2xl font-bold">Seja bem-vindo à Berlin</h2>
               <p className="mt-3 leading-relaxed text-zinc-400">
