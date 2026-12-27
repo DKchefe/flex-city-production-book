@@ -57,6 +57,15 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
         _user_id: context.userId,
       });
 
+    if (permissionError) {
+      console.error("[Berlin FM] listarDjsBerlinFm falhou:", {
+        etapa: "verificar permissão (rpc is_berlin_admin)",
+        message: permissionError.message,
+        code: permissionError.code,
+        details: permissionError.details,
+      });
+    }
+
     if (permissionError || isAdmin !== true) {
       throw new Error("Acesso restrito à administração Berlin.");
     }
@@ -72,6 +81,12 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false });
 
     if (error) {
+      console.error("[Berlin FM] listarDjsBerlinFm falhou:", {
+        etapa: "consultar berlin_fm_djs",
+        message: error.message,
+        code: error.code,
+        details: error.details,
+      });
       throw new Error("Não foi possível carregar os DJs vinculados.");
     }
 
@@ -93,6 +108,12 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
         .in("id", memberIds);
 
       if (result.error) {
+        console.error("[Berlin FM] listarDjsBerlinFm falhou:", {
+          etapa: "consultar members",
+          message: result.error.message,
+          code: result.error.code,
+          details: result.error.details,
+        });
         throw new Error("Não foi possível carregar os integrantes.");
       }
 
