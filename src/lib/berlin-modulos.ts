@@ -178,9 +178,8 @@ export async function marcarNotificacaoLida(id: string): Promise<void> {
 }
 
 /* ===========================
- * EVENTOS E PRESENÇA
+ * EVENTOS BERLIN
  * =========================== */
-export type StatusPresenca = "Confirmado" | "Talvez" | "Recusado";
 
 export interface EventoBerlin {
   id: string;
@@ -191,33 +190,26 @@ export interface EventoBerlin {
   location: string;
   created_by: string;
   created_at: string;
-}
-
-export interface PresencaEvento {
-  event_id: string;
-  user_id: string;
-  member_id: string | null;
-  status: StatusPresenca;
   updated_at: string;
 }
 
 export async function buscarEventos(): Promise<{
   eventos: EventoBerlin[];
-  presencas: PresencaEvento[];
+  presencas: [];
 }> {
-  const [ev, rsvp] = await Promise.all([
-    db
-      .from("events")
-      .select("id,title,description,starts_at,ends_at,location,created_by,created_at")
-      .order("starts_at", { ascending: true })
-      .limit(100),
-    db.from("event_rsvps").select("event_id,user_id,member_id,status,updated_at"),
-  ]);
-  falhar(ev.error);
-  falhar(rsvp.error);
+  const { data, error } = await db
+    .from("berlin_events")
+    .select(
+      "id,title,description,starts_at,ends_at,location,created_by,created_at,updated_at",
+    )
+    .order("starts_at", { ascending: true })
+    .limit(100);
+
+  falhar(error);
+
   return {
-    eventos: (ev.data ?? []) as EventoBerlin[],
-    presencas: (rsvp.data ?? []) as PresencaEvento[],
+    eventos: (data ?? []) as EventoBerlin[],
+    presencas: [],
   };
 }
 
@@ -238,33 +230,28 @@ export async function salvarEvento(input: {
     location: input.location.trim(),
     updated_at: new Date().toISOString(),
   };
+
   const { error } = input.id
-    ? await db.from("events").update(payload).eq("id", input.id)
-    : await db.from("events").insert({ ...payload, created_by: input.created_by });
+    ? await db
+        .from("berlin_events")
+        .update(payload)
+        .eq("id", input.id)
+    : await db
+        .from("berlin_events")
+        .insert({
+          ...payload,
+          created_by: input.created_by,
+        });
+
   falhar(error);
 }
 
 export async function removerEvento(id: string): Promise<void> {
-  const { error } = await db.from("events").delete().eq("id", id);
-  falhar(error);
-}
+  const { error } = await db
+    .from("berlin_events")
+    .delete()
+    .eq("id", id);
 
-export async function confirmarPresenca(input: {
-  event_id: string;
-  user_id: string;
-  member_id: string | null;
-  status: StatusPresenca;
-}): Promise<void> {
-  const { error } = await db.from("event_rsvps").upsert(
-    {
-      event_id: input.event_id,
-      user_id: input.user_id,
-      member_id: input.member_id,
-      status: input.status,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "event_id,user_id" },
-  );
   falhar(error);
 }
 
