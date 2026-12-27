@@ -29,32 +29,6 @@ function createSecretKeyFetch(secretKey: string): typeof fetch {
   };
 }
 
-async function verificarAdministrador(
-  supabase: Awaited<
-    ReturnType<typeof obterClienteAutenticado>
-  >,
-  userId: string,
-) {
-  const { data, error } = await supabase.rpc("is_berlin_admin", {
-    _user_id: userId,
-  });
-
-  if (error) {
-    console.error("[Berlin FM] Erro ao verificar administrador:", error.message);
-    throw new Error("Não foi possível verificar sua permissão administrativa.");
-  }
-
-  if (data !== true) {
-    throw new Error("Acesso restrito à administração Berlin.");
-  }
-}
-
-async function obterClienteAutenticado() {
-  // O cliente autenticado é fornecido pelo middleware.
-  // Esta função serve apenas para tipagem.
-  throw new Error("Função de tipagem não executável.");
-}
-
 async function getAdminClient() {
   const url = process.env["BERLIN_FM_SUPABASE_URL"];
   const secretKey = process.env["BERLIN_FM_SUPABASE_SECRET_KEY"];
@@ -78,10 +52,14 @@ async function getAdminClient() {
 export const listarDjsBerlinFm = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await verificarAdministrador(
-      context.supabase,
-      context.userId,
-    );
+    const { data: isAdmin, error: permissionError } =
+      await context.supabase.rpc("is_berlin_admin", {
+        _user_id: context.userId,
+      });
+
+    if (permissionError || isAdmin !== true) {
+      throw new Error("Acesso restrito à administração Berlin.");
+    }
 
     const db = await getAdminClient();
 
@@ -142,10 +120,14 @@ export const atualizarStatusDjBerlinFm = createServerFn({
     }),
   )
   .handler(async ({ data, context }) => {
-    await verificarAdministrador(
-      context.supabase,
-      context.userId,
-    );
+    const { data: isAdmin, error: permissionError } =
+      await context.supabase.rpc("is_berlin_admin", {
+        _user_id: context.userId,
+      });
+
+    if (permissionError || isAdmin !== true) {
+      throw new Error("Acesso restrito à administração Berlin.");
+    }
 
     const db = await getAdminClient();
 
