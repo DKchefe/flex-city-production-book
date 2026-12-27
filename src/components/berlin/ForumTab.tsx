@@ -403,6 +403,12 @@ function PostDetalhe({
         <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
           {post.body}
         </p>
+                <AnexosForum
+          topicId={post.id}
+          userId={acesso.user_id}
+          admin={acesso.admin}
+          podeEnviar={!post.locked && (acesso.admin || post.author_id === acesso.user_id)}
+        />
       </article>
 
       <section className="space-y-4 rounded-xl border bg-card p-5">
@@ -455,7 +461,12 @@ function PostDetalhe({
                     </Button>
                   )}
                 </div>
-
+                <AnexosForum
+                  postId={comentario.id}
+                  userId={acesso.user_id}
+                  admin={acesso.admin}
+                  podeEnviar={!post.locked && comentario.author_id === acesso.user_id}
+                />
                 <span className="mt-2 block font-mono text-[0.7rem] text-muted-foreground">
                   {format(
                     new Date(comentario.created_at),
