@@ -314,7 +314,19 @@ const permissaoRecrutamento = useQuery({
                     {aba.rotulo}
                   </button>
                 );
-              })}
+              }){(acesso.admin || permissaoRecrutamento.data === true) && (
+  <button
+    type="button"
+    onClick={() => {
+      void navigate({ to: "/recrutamento-painel" });
+      setMenuAberto(false);
+    }}
+    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  >
+    <ClipboardList className="size-4" />
+    Recrutamento
+  </button>
+)}}
             </nav>
           </aside>
         )}
