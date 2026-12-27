@@ -421,6 +421,173 @@ export async function removerComentarioForum(id: string): Promise<void> {
 
 
 /* ===========================
+ * ANEXOS DO FÓRUM
+ * =========================== */
+
+export interface AnexoForum {
+  id: string;
+  topic_id: string | null;
+  post_id: string | null;
+  uploaded_by: string;
+  file_name: string;
+  storage_path: string;
+  mime_type: string;
+  file_size: number;
+  created_at: string;
+  url?: string;
+}
+
+const BUCKET_FORUM = "berlin-forum-files";
+const LIMITE_ANEXO = 25 * 1024 * 1024;
+
+const FORMATOS_FORUM = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+  "application/zip",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/webm",
+  "audio/x-m4a",
+]);
+
+export async function enviarAnexoForum(input: {
+  arquivo: File;
+  topic_id?: string;
+  post_id?: string;
+}): Promise<void> {
+  const { data: authData, error: authError } = await db.auth.getUser();
+
+  if (authError) throw authError;
+  if (!authData.user) throw new Error("Usuário não autenticado.");
+
+  if (!!input.topic_id === !!input.post_id) {
+    throw new Error("Informe um tópico ou comentário para anexar o arquivo.");
+  }
+
+  const arquivo = input.arquivo;
+  const tipo = arquivo.type;
+
+  if (!FORMATOS_FORUM.has(tipo)) {
+    throw new Error("Formato de arquivo não permitido.");
+  }
+
+  if (arquivo.size <= 0 || arquivo.size > LIMITE_ANEXO) {
+    throw new Error("O arquivo deve ter até 25 MB.");
+  }
+
+  const usuarioId = authData.user.id;
+  const nomeSeguro = arquivo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const pasta = input.topic_id
+    ? `topicos/${input.topic_id}`
+    : `comentarios/${input.post_id}`;
+
+  const caminho = `${usuarioId}/${pasta}/${crypto.randomUUID()}-${nomeSeguro}`;
+
+  const { error: uploadError } = await db.storage
+    .from(BUCKET_FORUM)
+    .upload(caminho, arquivo, {
+      contentType: tipo,
+      upsert: false,
+    });
+
+  if (uploadError) throw uploadError;
+
+  const { error: registroError } = await db
+    .from("forum_attachments")
+    .insert({
+      topic_id: input.topic_id ?? null,
+      post_id: input.post_id ?? null,
+      uploaded_by: usuarioId,
+      file_name: arquivo.name,
+      storage_path: caminho,
+      mime_type: tipo,
+      file_size: arquivo.size,
+    });
+
+  if (registroError) {
+    await db.storage.from(BUCKET_FORUM).remove([caminho]);
+    throw registroError;
+  }
+}
+
+export async function buscarAnexosForum(input: {
+  topic_id?: string;
+  post_id?: string;
+}): Promise<AnexoForum[]> {
+  if (!!input.topic_id === !!input.post_id) {
+    throw new Error("Informe um tópico ou comentário.");
+  }
+
+  let query = db
+    .from("forum_attachments")
+    .select(
+      "id,topic_id,post_id,uploaded_by,file_name,storage_path,mime_type,file_size,created_at",
+    )
+    .order("created_at", { ascending: true });
+
+  if (input.topic_id) {
+    query = query.eq("topic_id", input.topic_id);
+  } else if (input.post_id) {
+    query = query.eq("post_id", input.post_id);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const anexos = (data ?? []) as AnexoForum[];
+
+  return Promise.all(
+    anexos.map(async (anexo) => {
+      const { data: signed, error: signedError } = await db.storage
+        .from(BUCKET_FORUM)
+        .createSignedUrl(anexo.storage_path, 3600);
+
+      if (signedError) throw signedError;
+
+      return {
+        ...anexo,
+        url: signed.signedUrl,
+      };
+    }),
+  );
+}
+
+export async function removerAnexoForum(id: string): Promise<void> {
+  const { data: anexo, error: buscaError } = await db
+    .from("forum_attachments")
+    .select("id,storage_path")
+    .eq("id", id)
+    .single();
+
+  if (buscaError) throw buscaError;
+
+  const { error: storageError } = await db.storage
+    .from(BUCKET_FORUM)
+    .remove([anexo.storage_path]);
+
+  if (storageError) throw storageError;
+
+  const { error: deleteError } = await db
+    .from("forum_attachments")
+    .delete()
+    .eq("id", id);
+
+  if (deleteError) throw deleteError;
+}
+
+
+/* ===========================
  * CHAT PRIVADO
  * =========================== */
 
