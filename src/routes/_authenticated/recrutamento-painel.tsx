@@ -105,10 +105,6 @@ async function registrarRecrutamento(input: {
   return String(code);
 }
 
-  if (error) throw new Error(error.message);
-
-  return data;
-}
 
 export const Route = createFileRoute(
   "/_authenticated/recrutamento-painel"
