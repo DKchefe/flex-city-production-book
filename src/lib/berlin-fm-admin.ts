@@ -196,3 +196,34 @@ export const atualizarStatusDjBerlinFm = createServerFn({
 
     return { success: true };
   });
+
+export const verificarAcessoBerlinFm = createServerFn({
+  method: "GET",
+})
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.rpc(
+      "is_berlin_admin",
+      {
+        _user_id: context.userId,
+      },
+    );
+
+    if (error) {
+      console.error(
+        "[Berlin FM] Erro ao verificar acesso:",
+        error.message,
+      );
+
+      throw new Error("Não foi possível confirmar sua autorização.");
+    }
+
+    return {
+      autorizado: data === true,
+      userId: context.userId,
+      mensagem:
+        data === true
+          ? "Perfil autorizado para acessar o Berlin FM."
+          : "Seu perfil não possui autorização para acessar o Berlin FM.",
+    };
+  });
