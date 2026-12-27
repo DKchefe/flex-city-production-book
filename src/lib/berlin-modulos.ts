@@ -170,11 +170,16 @@ export async function buscarNotificacoes(userId: string): Promise<Notificacao[]>
   return (data ?? []) as Notificacao[];
 }
 
-export async function marcarNotificacaoLida(id: string): Promise<void> {
+export async function marcarNotificacaoLida(
+  id: string,
+  userId: string
+): Promise<void> {
   const { error } = await db
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", userId);
+
   falhar(error);
 }
 
