@@ -606,6 +606,34 @@ export type Database = {
           },
         ]
       }
+      recruitment_applications: {
+        Row: {
+          created_at: string
+          game_id: string
+          id: string
+          nickname: string
+          previous_member: boolean
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          game_id: string
+          id?: string
+          nickname: string
+          previous_member: boolean
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          game_id?: string
+          id?: string
+          nickname?: string
+          previous_member?: boolean
+          status?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -718,6 +746,14 @@ export type Database = {
       set_book_status: {
         Args: { _member_id: string; _status: string; _week: string }
         Returns: undefined
+      }
+      submit_recruitment_application: {
+        Args: {
+          p_game_id: string
+          p_nickname: string
+          p_previous_member: boolean
+        }
+        Returns: string
       }
     }
     Enums: {
