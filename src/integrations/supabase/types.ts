@@ -51,6 +51,293 @@ export type Database = {
         }
         Relationships: []
       }
+      berlin_events: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string | null
+          id: string
+          location: string
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          ends_at?: string | null
+          id?: string
+          location?: string
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string | null
+          id?: string
+          location?: string
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          recipient_user_id: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          recipient_user_id?: string | null
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          recipient_user_id?: string | null
+          sender_id?: string
+        }
+        Relationships: []
+      }
+      consultation_requests: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          response: string
+          reviewed_by: string | null
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          response?: string
+          reviewed_by?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          response?: string
+          reviewed_by?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      forum_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_size: number
+          id: string
+          mime_type: string
+          post_id: string | null
+          storage_path: string
+          topic_id: string | null
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_size: number
+          id?: string
+          mime_type: string
+          post_id?: string | null
+          storage_path: string
+          topic_id?: string | null
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          mime_type?: string
+          post_id?: string | null
+          storage_path?: string
+          topic_id?: string | null
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_attachments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "forum_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_attachments_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "forum_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_posts: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          topic_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          topic_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          topic_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_posts_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "forum_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_topics: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          id: string
+          locked: boolean
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          content: string
+          created_at?: string
+          id?: string
+          locked?: boolean
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          id?: string
+          locked?: boolean
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      member_goals: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          current_value: number
+          id: string
+          member_id: string
+          metric_key: string | null
+          required: boolean
+          target_value: number
+          title: string
+          updated_at: string
+          validated_at: string | null
+          validated_by: string | null
+          week_start: string
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string | null
+          current_value?: number
+          id?: string
+          member_id: string
+          metric_key?: string | null
+          required?: boolean
+          target_value?: number
+          title: string
+          updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
+          week_start: string
+          weight?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          current_value?: number
+          id?: string
+          member_id?: string
+          metric_key?: string | null
+          required?: boolean
+          target_value?: number
+          title?: string
+          updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
+          week_start?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_goals_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_link_requests: {
         Row: {
           created_at: string
@@ -140,6 +427,36 @@ export type Database = {
           },
         ]
       }
+      member_profile_photos: {
+        Row: {
+          member_id: string
+          storage_path: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          storage_path: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          member_id?: string
+          storage_path?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_profile_photos_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           created_at: string
@@ -179,6 +496,46 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          link: string | null
+          notification_type: string
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          link?: string | null
+          notification_type?: string
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          link?: string | null
+          notification_type?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -197,6 +554,57 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      promotion_requests: {
+        Row: {
+          created_at: string
+          current_rank: string
+          id: string
+          justification: string
+          member_id: string
+          requested_rank: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_rank: string
+          id?: string
+          justification?: string
+          member_id: string
+          requested_rank: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_rank?: string
+          id?: string
+          justification?: string
+          member_id?: string
+          requested_rank?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -273,6 +681,7 @@ export type Database = {
       can_edit_member: { Args: { _member_id: string }; Returns: boolean }
       can_view_book: { Args: { _user_id: string }; Returns: boolean }
       current_book_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -290,6 +699,10 @@ export type Database = {
           _note?: string
           _request_id: string
         }
+        Returns: undefined
+      }
+      review_promotion_request: {
+        Args: { _approve: boolean; _note?: string; _request_id: string }
         Returns: undefined
       }
       revoke_member_link: { Args: { _user_id: string }; Returns: undefined }
