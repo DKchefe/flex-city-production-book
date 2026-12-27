@@ -98,10 +98,11 @@ export function InicioTab(props: Props) {
     queryKey: ["comunicados-berlin"],
     queryFn: () => buscarComunicados(5),
   });
-  const notificacoes = useQuery({
-    queryKey: ["notificacoes-berlin", acesso.user_id],
-    queryFn: buscarNotificacoes,
-  });
+ const notificacoes = useQuery({
+  queryKey: ["notificacoes-berlin", acesso.user_id],
+  queryFn: () => buscarNotificacoes(acesso.user_id),
+  enabled: Boolean(acesso.user_id),
+});
   const eventos = useQuery({
     queryKey: ["eventos-berlin"],
     queryFn: buscarEventos,
