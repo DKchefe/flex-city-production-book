@@ -152,13 +152,12 @@ export async function removerComunicado(id: string): Promise<void> {
 
 export interface Notificacao {
   id: string;
-  kind: string;
+  notification_type: string;
   title: string;
   body: string;
   read_at: string | null;
   created_at: string;
 }
-
 export async function buscarNotificacoes(): Promise<Notificacao[]> {
   const { data, error } = await db
     .from("notifications")
