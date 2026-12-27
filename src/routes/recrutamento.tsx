@@ -41,7 +41,14 @@ function RecrutamentoPage() {
     setEnviando(true);
     setErro("");
 
-    const { error } = await supabase.rpc("submit_recruitment_application", {
+    const { error } = await (
+  supabase as unknown as {
+    rpc: (
+      name: string,
+      args: Record<string, string | boolean>
+    ) => Promise<{ error: { message: string } | null }>;
+  }
+).rpc("submit_recruitment_application", {
       p_nickname: nickname,
       p_game_id: gameId,
       p_previous_member: previousMember === "sim",
