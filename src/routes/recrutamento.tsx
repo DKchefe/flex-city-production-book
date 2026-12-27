@@ -46,11 +46,51 @@ function RecrutamentoPage() {
     setEtapa("confirmacao");
   }
 
-  async function consultarAprovacao() {
-    if (!consultaNickname.trim() || !consultaGameId.trim()) {
-      setConsultaStatus("Preencha seu nickname e seu ID do jogo.");
-      return;
+ async function consultarAprovacao() {
+  if (
+    !consultaNickname.trim() ||
+    !consultaGameId.trim() ||
+    !consultaProtocolo.trim()
+  ) {
+    setConsultaStatus(
+      "Preencha seu nickname, ID do jogo e protocolo."
+    );
+    return;
+  }
+
+  setConsultando(true);
+  setConsultaStatus("");
+
+  try {
+    const { data, error } = await (
+      supabase as unknown as {
+        rpc: (
+          name: string,
+          args: Record<string, string>
+        ) => Promise<{
+          data: string | null;
+          error: { message: string } | null;
+        }>;
+      }
+    ).rpc("check_recruitment_protocol", {
+      p_nickname: consultaNickname.trim(),
+      p_game_id: consultaGameId.trim(),
+      p_protocol: consultaProtocolo.trim(),
+    });
+
+    if (error) {
+      setConsultaStatus(
+        "Não foi possível consultar sua inscrição. Tente novamente."
+      );
+    } else {
+      setConsultaStatus(data || "Não encontrado");
     }
+  } catch {
+    setConsultaStatus("Erro de conexão. Tente novamente.");
+  } finally {
+    setConsultando(false);
+  }
+}
 
     setConsultando(true);
     setConsultaStatus("");
