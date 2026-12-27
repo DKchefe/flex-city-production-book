@@ -13,6 +13,7 @@ export const ABAS_BERLIN = [
   "eventos",
   "forum",
   "chat",
+  "discord",
   "promocao",
   "consulta",
   "perfil",
@@ -27,6 +28,7 @@ export function normalizarAba(valor: unknown, isAdmin: boolean): AbaBerlin {
     valor === "eventos" ||
     valor === "forum" ||
     valor === "chat" ||
+    valor === "discord" ||
     valor === "promocao" ||
     valor === "consulta" ||
     valor === "perfil"
