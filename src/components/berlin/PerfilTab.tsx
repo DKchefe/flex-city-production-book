@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function PerfilTab({ acesso, email }: Props) {
-  const perfil = useMeuPerfil(acesso.user_id);
+  const perfil = useMeuPerfil(acesso.user_id, acesso.member_id);
   const membro = useQuery({
     queryKey: ["membro-vinculado", acesso.member_id],
     queryFn: () => buscarMembroVinculado(acesso.member_id!),
@@ -96,7 +96,12 @@ export function PerfilTab({ acesso, email }: Props) {
         </div>
       </section>
 
-      {perfil.data && <EditarPerfil inicial={perfil.data} />}
+   {perfil.data && (
+  <EditarPerfil
+    inicial={perfil.data}
+    memberId={acesso.member_id}
+  />
+)}
 
       {!acesso.member_id ? (
         <section className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
