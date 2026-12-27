@@ -48,6 +48,35 @@ export function useMeuPerfil(userId: string, memberId?: string | null) {
   });
 }
 
+/** Busca as fotos de perfil de vários membros pelo ID de suas contas. */
+export async function buscarAvataresPorUsuario(
+  userIds: string[],
+): Promise<Record<string, string>> {
+  const ids = [...new Set(userIds.filter(Boolean))];
+
+  if (ids.length === 0) return {};
+
+  const { data, error } = await supabase
+    .from("member_profile_photos")
+    .select("user_id, storage_path, updated_at")
+    .in("user_id", ids);
+
+  if (error) throw error;
+
+  const avatares: Record<string, string> = {};
+
+  for (const foto of data ?? []) {
+    const { data: url } = supabase.storage
+      .from(BUCKET_FOTOS)
+      .getPublicUrl(foto.storage_path);
+
+    avatares[foto.user_id] =
+      `${url.publicUrl}?v=${encodeURIComponent(foto.updated_at)}`;
+  }
+
+  return avatares;
+}
+
 export async function salvarPerfil(input: {
   nome: string;
   memberId: string;
