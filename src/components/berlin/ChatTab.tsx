@@ -223,7 +223,7 @@ export function ChatTab({ acesso, contatos }: Props) {
                               : "border bg-background text-foreground",
                           )}
                         >
-                          <p className="whitespace-pre-wrap">{m.body}</p>
+                        <p className="whitespace-pre-wrap">{m.content}</p>
                         </div>
                         <span className="mt-0.5 font-mono text-[0.62rem] text-muted-foreground">
                           {format(new Date(m.created_at), "dd/MM HH:mm", { locale: ptBR })}
