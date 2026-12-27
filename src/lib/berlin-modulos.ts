@@ -255,9 +255,11 @@ export async function removerEvento(id: string): Promise<void> {
   falhar(error);
 }
 
+
 /* ===========================
  * FÓRUM E MODERAÇÃO
  * =========================== */
+
 export interface CategoriaForum {
   id: string;
   slug: string;
@@ -290,34 +292,61 @@ export async function buscarForum(): Promise<{
   categorias: CategoriaForum[];
   posts: PostForum[];
 }> {
-  const [cats, posts] = await Promise.all([
-    db
-      .from("forum_categories")
-      .select("id,slug,name,description,sort_order")
-      .order("sort_order", { ascending: true }),
-    db
-      .from("forum_posts")
-      .select("id,category_id,author_id,title,body,pinned,locked,created_at")
-      .order("pinned", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(100),
-  ]);
-  falhar(cats.error);
-  falhar(posts.error);
-  return {
-    categorias: (cats.data ?? []) as CategoriaForum[],
-    posts: (posts.data ?? []) as PostForum[],
-  };
+  const { data, error } = await db
+    .from("forum_topics")
+    .select("id,user_id,title,content,category,locked,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  falhar(error);
+
+  const categoriasUnicas = [
+    ...new Set((data ?? []).map((item) => item.category)),
+  ];
+
+  const categorias: CategoriaForum[] = categoriasUnicas.map(
+    (categoria, index) => ({
+      id: categoria,
+      slug: categoria.toLowerCase().replace(/\s+/g, "-"),
+      name: categoria,
+      description: "",
+      sort_order: index,
+    }),
+  );
+
+  const posts: PostForum[] = (data ?? []).map((item) => ({
+    id: item.id,
+    category_id: item.category,
+    author_id: item.user_id,
+    title: item.title,
+    body: item.content,
+    pinned: false,
+    locked: item.locked,
+    created_at: item.created_at,
+  }));
+
+  return { categorias, posts };
 }
 
-export async function buscarComentarios(postId: string): Promise<ComentarioForum[]> {
+export async function buscarComentarios(
+  postId: string,
+): Promise<ComentarioForum[]> {
   const { data, error } = await db
-    .from("forum_comments")
-    .select("id,post_id,parent_id,author_id,body,created_at")
-    .eq("post_id", postId)
+    .from("forum_posts")
+    .select("id,topic_id,user_id,content,created_at")
+    .eq("topic_id", postId)
     .order("created_at", { ascending: true });
+
   falhar(error);
-  return (data ?? []) as ComentarioForum[];
+
+  return (data ?? []).map((item) => ({
+    id: item.id,
+    post_id: item.topic_id,
+    parent_id: null,
+    author_id: item.user_id,
+    body: item.content,
+    created_at: item.created_at,
+  }));
 }
 
 export async function criarPostForum(input: {
@@ -327,13 +356,13 @@ export async function criarPostForum(input: {
   body: string;
   pinned?: boolean;
 }): Promise<void> {
-  const { error } = await db.from("forum_posts").insert({
-    category_id: input.category_id,
-    author_id: input.author_id,
+  const { error } = await db.from("forum_topics").insert({
+    user_id: input.author_id,
     title: input.title.trim(),
-    body: input.body.trim(),
-    pinned: Boolean(input.pinned),
+    content: input.body.trim(),
+    category: input.category_id,
   });
+
   falhar(error);
 }
 
@@ -342,19 +371,27 @@ export async function moderarPostForum(input: {
   pinned?: boolean;
   locked?: boolean;
 }): Promise<void> {
+  if (input.locked === undefined) {
+    throw new Error("Nenhuma alteração de moderação foi informada.");
+  }
+
   const { error } = await db
-    .from("forum_posts")
+    .from("forum_topics")
     .update({
-      ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
-      ...(input.locked !== undefined ? { locked: input.locked } : {}),
+      locked: input.locked,
       updated_at: new Date().toISOString(),
     })
     .eq("id", input.id);
+
   falhar(error);
 }
 
 export async function removerPostForum(id: string): Promise<void> {
-  const { error } = await db.from("forum_posts").delete().eq("id", id);
+  const { error } = await db
+    .from("forum_topics")
+    .delete()
+    .eq("id", id);
+
   falhar(error);
 }
 
@@ -364,19 +401,24 @@ export async function criarComentarioForum(input: {
   author_id: string;
   body: string;
 }): Promise<void> {
-  const { error } = await db.from("forum_comments").insert({
-    post_id: input.post_id,
-    parent_id: input.parent_id,
-    author_id: input.author_id,
-    body: input.body.trim(),
+  const { error } = await db.from("forum_posts").insert({
+    topic_id: input.post_id,
+    user_id: input.author_id,
+    content: input.body.trim(),
   });
+
   falhar(error);
 }
 
 export async function removerComentarioForum(id: string): Promise<void> {
-  const { error } = await db.from("forum_comments").delete().eq("id", id);
+  const { error } = await db
+    .from("forum_posts")
+    .delete()
+    .eq("id", id);
+
   falhar(error);
 }
+
 
 /* ===========================
  * CHAT PRIVADO
