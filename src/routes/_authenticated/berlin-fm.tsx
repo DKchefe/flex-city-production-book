@@ -30,7 +30,6 @@ function GerenciarDjsBerlinFm() {
   });
 
   const djs = permissao.data ?? [];
-  const pendentes = djs.filter((dj) => dj.status !== "authorized" && dj.status !== "suspended" && dj.status !== "removed");
   const autorizados = djs.filter((dj) => dj.status === "authorized");
   const suspensos = djs.filter((dj) => dj.status === "suspended");
 
