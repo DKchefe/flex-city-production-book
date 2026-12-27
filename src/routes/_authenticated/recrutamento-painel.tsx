@@ -89,6 +89,24 @@ async function registrarRecrutamento(input: {
 
   if (error) throw new Error(error.message);
 
+  const memberId = String(data);
+
+  const { data: code, error: codeError } = await rpc(
+    "generate_member_link_claim_code",
+    { p_member_id: memberId }
+  );
+
+  if (codeError) {
+    throw new Error(
+      `Integrante registrado, mas não foi possível gerar o código: ${codeError.message}`
+    );
+  }
+
+  return String(code);
+}
+
+  if (error) throw new Error(error.message);
+
   return data;
 }
 
