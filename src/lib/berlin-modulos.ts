@@ -158,12 +158,14 @@ export interface Notificacao {
   read_at: string | null;
   created_at: string;
 }
-export async function buscarNotificacoes(): Promise<Notificacao[]> {
+export async function buscarNotificacoes(userId: string): Promise<Notificacao[]> {
   const { data, error } = await db
     .from("notifications")
-    .select("id,kind,title,body,read_at,created_at")
+    .select("id,notification_type,title,body,read_at,created_at")
+    .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(30);
+
   falhar(error);
   return (data ?? []) as Notificacao[];
 }
