@@ -20,7 +20,7 @@ type Inscricao = {
 
 type StatusInscricao = "Aprovado" | "Recusado";
 
-const rpc = supabase.rpc as unknown as (
+const rpc = supabase.rpc.bind(supabase) as unknown as (
   name: string,
   args?: Record<string, string>
 ) => Promise<{ data: unknown; error: { message: string } | null }>;
