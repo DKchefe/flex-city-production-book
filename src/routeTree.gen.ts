@@ -16,6 +16,7 @@ import { Route as RecrutamentoRouteImport } from './routes/recrutamento'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedLivroRouteImport } from './routes/_authenticated/livro'
 import { Route as AuthenticatedRecrutamentoPainelRouteImport } from './routes/_authenticated/recrutamento-painel'
+import { Route as AuthenticatedBerlinFmRouteImport } from './routes/_authenticated/berlin-fm'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const AuthenticatedRecrutamentoPainelRoute =
     path: '/recrutamento-painel',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedBerlinFmRoute = AuthenticatedBerlinFmRouteImport.update({
+  id: '/berlin-fm',
+  path: '/berlin-fm',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/livro': typeof AuthenticatedLivroRoute
   '/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
+  '/berlin-fm': typeof AuthenticatedBerlinFmRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/livro': typeof AuthenticatedLivroRoute
   '/_authenticated/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
+  '/_authenticated/berlin-fm': typeof AuthenticatedBerlinFmRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -88,6 +96,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/livro'
     | '/recrutamento-painel'
+    | '/berlin-fm'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,17 +175,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRecrutamentoPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/berlin-fm': {
+      id: '/_authenticated/berlin-fm'
+      path: '/berlin-fm'
+      fullPath: '/berlin-fm'
+      preLoaderRoute: typeof AuthenticatedBerlinFmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedLivroRoute: typeof AuthenticatedLivroRoute
   AuthenticatedRecrutamentoPainelRoute: typeof AuthenticatedRecrutamentoPainelRoute
+  AuthenticatedBerlinFmRoute: typeof AuthenticatedBerlinFmRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLivroRoute: AuthenticatedLivroRoute,
   AuthenticatedRecrutamentoPainelRoute: AuthenticatedRecrutamentoPainelRoute,
+  AuthenticatedBerlinFmRoute: AuthenticatedBerlinFmRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
