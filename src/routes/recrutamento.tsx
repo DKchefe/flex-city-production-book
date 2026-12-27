@@ -247,12 +247,16 @@ function RecrutamentoPage() {
                 <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">
                   Apresentação Berlin
                 </p>
-                <div className="mt-4 flex min-h-48 items-center justify-center rounded-lg border border-dashed border-white/15 bg-[#11151d] p-6">
-                  <p className="max-w-sm text-sm leading-relaxed text-zinc-500">
-                    O vídeo de apresentação será disponibilizado aqui após
-                    sua inscrição. Aguarde a atualização desta área.
-                  </p>
-                </div>
+             <div className="mt-4 aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-black">
+  <iframe
+    className="h-full w-full"
+    src="https://www.youtube.com/embed/IVro0R8Sr3c"
+    title="Apresentação da Organização Berlin"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    referrerPolicy="strict-origin-when-cross-origin"
+    allowFullScreen
+  />
+</div>
               </div>
             </div>
           )}
