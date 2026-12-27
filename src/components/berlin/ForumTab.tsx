@@ -622,3 +622,189 @@ function NovoPostDialog({
     </Dialog>
   );
 }
+function AnexosForum({
+  topicId,
+  postId,
+  userId,
+  podeEnviar,
+  admin,
+}: {
+  topicId?: string;
+  postId?: string;
+  userId: string;
+  podeEnviar: boolean;
+  admin: boolean;
+}) {
+  const queryClient = useQueryClient();
+
+  const chave = postId
+    ? ["forum-anexos-comentario", postId]
+    : ["forum-anexos-topico", topicId];
+
+  const anexos = useQuery({
+    queryKey: chave,
+    queryFn: () =>
+      buscarAnexosForum(
+        postId ? { post_id: postId } : { topic_id: topicId },
+      ),
+    enabled: Boolean(postId || topicId),
+  });
+
+  const enviar = useMutation({
+    mutationFn: (arquivo: File) =>
+      enviarAnexoForum({
+        arquivo,
+        ...(postId ? { post_id: postId } : { topic_id: topicId }),
+      }),
+    onSuccess: () => {
+      toast.success("Arquivo enviado com sucesso.");
+      void queryClient.invalidateQueries({ queryKey: chave });
+    },
+    onError: (erro) =>
+      toast.error(
+        erro instanceof Error ? erro.message : "Não foi possível enviar o arquivo.",
+      ),
+  });
+
+  const remover = useMutation({
+    mutationFn: removerAnexoForum,
+    onSuccess: () => {
+      toast.success("Anexo removido.");
+      void queryClient.invalidateQueries({ queryKey: chave });
+    },
+    onError: (erro) =>
+      toast.error(
+        erro instanceof Error ? erro.message : "Não foi possível remover o anexo.",
+      ),
+  });
+
+  function tamanhoArquivo(bytes: number) {
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(0)} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  return (
+    <div className="mt-3 space-y-3">
+      {podeEnviar && (
+        <div>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors hover:border-gold/50 hover:bg-muted">
+            <Upload className="size-4" />
+            {enviar.isPending ? "Enviando arquivo..." : "Adicionar imagem, arquivo ou áudio"}
+            <input
+              type="file"
+              className="hidden"
+              accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,application/zip,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/webm,audio/x-m4a"
+              disabled={enviar.isPending}
+              onChange={(e) => {
+                const arquivo = e.target.files?.[0];
+                if (arquivo) enviar.mutate(arquivo);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+          <p className="mt-1 text-[0.7rem] text-muted-foreground">
+            Limite de 25 MB por arquivo.
+          </p>
+        </div>
+      )}
+
+      {anexos.isPending && (
+        <p className="text-xs text-muted-foreground">Carregando anexos...</p>
+      )}
+
+      {anexos.isError && (
+        <p className="text-xs text-destructive">
+          Não foi possível carregar os anexos.
+        </p>
+      )}
+
+      {(anexos.data ?? []).length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {anexos.data?.map((anexo: AnexoForum) => (
+            <div
+              key={anexo.id}
+              className="min-w-0 rounded-lg border bg-background p-3"
+            >
+              {anexo.mime_type.startsWith("image/") && anexo.url ? (
+                <a href={anexo.url} target="_blank" rel="noreferrer">
+                  <img
+                    src={anexo.url}
+                    alt={anexo.file_name}
+                    className="mb-2 max-h-56 w-full rounded-md object-contain"
+                  />
+                </a>
+              ) : anexo.mime_type.startsWith("audio/") && anexo.url ? (
+                <div className="mb-2 space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Paperclip className="size-4" />
+                    Reprodução de áudio
+                  </div>
+                  <audio controls preload="none" className="w-full">
+                    <source src={anexo.url} type={anexo.mime_type} />
+                    Seu navegador não consegue reproduzir este áudio.
+                  </audio>
+                </div>
+              ) : null}
+
+              <div className="flex min-w-0 items-center gap-2">
+                {anexo.mime_type.startsWith("image/") ? (
+                  <ImageIcon className="size-4 shrink-0 text-gold" />
+                ) : anexo.mime_type.startsWith("audio/") ? (
+                  <Paperclip className="size-4 shrink-0 text-gold" />
+                ) : (
+                  <File className="size-4 shrink-0 text-gold" />
+                )}
+
+                <div className="min-w-0 flex-1">
+                  {anexo.url ? (
+                    <a
+                      href={anexo.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      download={anexo.file_name}
+                      className="block truncate text-xs font-medium hover:text-gold"
+                    >
+                      {anexo.file_name}
+                    </a>
+                  ) : (
+                    <span className="block truncate text-xs font-medium">
+                      {anexo.file_name}
+                    </span>
+                  )}
+                  <span className="text-[0.7rem] text-muted-foreground">
+                    {tamanhoArquivo(anexo.file_size)}
+                  </span>
+                </div>
+
+                {(admin || anexo.uploaded_by === userId) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
+                    aria-label="Excluir anexo"
+                    disabled={remover.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Deseja realmente excluir este arquivo?",
+                        )
+                      ) {
+                        remover.mutate(anexo.id);
+                      }
+                    }}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
