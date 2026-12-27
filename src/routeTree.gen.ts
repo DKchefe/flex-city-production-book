@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RecrutamentoRouteImport } from './routes/recrutamento'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedLivroRouteImport } from './routes/_authenticated/livro'
+import { Route as AuthenticatedRecrutamentoPainelRouteImport } from './routes/_authenticated/recrutamento-painel'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +46,12 @@ const AuthenticatedLivroRoute = AuthenticatedLivroRouteImport.update({
   path: '/livro',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRecrutamentoPainelRoute =
+  AuthenticatedRecrutamentoPainelRouteImport.update({
+    id: '/recrutamento-painel',
+    path: '/recrutamento-painel',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -52,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/livro': typeof AuthenticatedLivroRoute
+  '/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -59,6 +67,7 @@ export interface FileRoutesByTo {
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/livro': typeof AuthenticatedLivroRoute
+  '/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,12 +77,25 @@ export interface FileRoutesById {
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/livro': typeof AuthenticatedLivroRoute
+  '/_authenticated/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/recrutamento' | '/reset-password' | '/livro'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/recrutamento'
+    | '/reset-password'
+    | '/livro'
+    | '/recrutamento-painel'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/recrutamento' | '/reset-password' | '/livro'
+  to:
+    | '/'
+    | '/auth'
+    | '/recrutamento'
+    | '/reset-password'
+    | '/livro'
+    | '/recrutamento-painel'
   id:
     | '__root__'
     | '/'
@@ -82,6 +104,7 @@ export interface FileRouteTypes {
     | '/recrutamento'
     | '/reset-password'
     | '/_authenticated/livro'
+    | '/_authenticated/recrutamento-painel'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -136,15 +159,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLivroRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/recrutamento-painel': {
+      id: '/_authenticated/recrutamento-painel'
+      path: '/recrutamento-painel'
+      fullPath: '/recrutamento-painel'
+      preLoaderRoute: typeof AuthenticatedRecrutamentoPainelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedLivroRoute: typeof AuthenticatedLivroRoute
+  AuthenticatedRecrutamentoPainelRoute: typeof AuthenticatedRecrutamentoPainelRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLivroRoute: AuthenticatedLivroRoute,
+  AuthenticatedRecrutamentoPainelRoute: AuthenticatedRecrutamentoPainelRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
