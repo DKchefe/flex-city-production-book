@@ -88,6 +88,144 @@ export type Database = {
         }
         Relationships: []
       }
+      berlin_fm_djs: {
+        Row: {
+          authorized_at: string | null
+          authorized_by: string | null
+          created_at: string
+          created_by: string
+          discord_user_id: string
+          discord_username: string
+          discord_verified_at: string | null
+          id: string
+          member_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          authorized_at?: string | null
+          authorized_by?: string | null
+          created_at?: string
+          created_by: string
+          discord_user_id: string
+          discord_username: string
+          discord_verified_at?: string | null
+          id?: string
+          member_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          authorized_at?: string | null
+          authorized_by?: string | null
+          created_at?: string
+          created_by?: string
+          discord_user_id?: string
+          discord_username?: string
+          discord_verified_at?: string | null
+          id?: string
+          member_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "berlin_fm_djs_authorized_by_fkey"
+            columns: ["authorized_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "berlin_fm_djs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "berlin_fm_djs_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      berlin_fm_link_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          discord_user_id: string
+          discord_username: string
+          expires_at: string
+          id: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          discord_user_id: string
+          discord_username: string
+          expires_at: string
+          id?: string
+          used_at?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          discord_user_id?: string
+          discord_username?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
+      berlin_fm_transmissions: {
+        Row: {
+          created_at: string
+          discord_guild_id: string | null
+          dj_id: string
+          ended_at: string | null
+          id: string
+          started_at: string
+          status: string
+          voice_channel_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          discord_guild_id?: string | null
+          dj_id: string
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          voice_channel_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          discord_guild_id?: string | null
+          dj_id?: string
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          voice_channel_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "berlin_fm_transmissions_dj_id_fkey"
+            columns: ["dj_id"]
+            isOneToOne: false
+            referencedRelation: "berlin_fm_djs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           content: string
@@ -338,6 +476,45 @@ export type Database = {
           },
         ]
       }
+      member_link_claim_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          member_id: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          member_id: string
+          used_at?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          member_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_link_claim_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_link_requests: {
         Row: {
           created_at: string
@@ -460,33 +637,59 @@ export type Database = {
       members: {
         Row: {
           created_at: string
+          game_id: string | null
           id: string
           joined_on: string
           name: string
           rank: string
+          recruited_by: string | null
+          recruitment_application_id: string | null
+          recruitment_source: string
           responsible_user_id: string | null
           sector: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          game_id?: string | null
           id?: string
           joined_on?: string
           name: string
           rank?: string
+          recruited_by?: string | null
+          recruitment_application_id?: string | null
+          recruitment_source?: string
           responsible_user_id?: string | null
           sector?: string
         }
         Update: {
           created_at?: string
+          game_id?: string | null
           id?: string
           joined_on?: string
           name?: string
           rank?: string
+          recruited_by?: string | null
+          recruitment_application_id?: string | null
+          recruitment_source?: string
           responsible_user_id?: string | null
           sector?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "members_recruited_by_fkey"
+            columns: ["recruited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "members_recruitment_application_id_fkey"
+            columns: ["recruitment_application_id"]
+            isOneToOne: false
+            referencedRelation: "recruitment_applications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "members_responsible_user_id_fkey"
             columns: ["responsible_user_id"]
@@ -602,6 +805,39 @@ export type Database = {
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recruitment_application_claim_codes: {
+        Row: {
+          application_id: string
+          code_hash: string
+          created_at: string
+          id: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          code_hash: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+        }
+        Update: {
+          application_id?: string
+          code_hash?: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruitment_application_claim_codes_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "recruitment_applications"
             referencedColumns: ["id"]
           },
         ]
@@ -728,8 +964,33 @@ export type Database = {
       can_edit_member: { Args: { _member_id: string }; Returns: boolean }
       can_manage_recruitment: { Args: { _user_id: string }; Returns: boolean }
       can_view_book: { Args: { _user_id: string }; Returns: boolean }
+      check_recruitment_approval: {
+        Args: { p_game_id: string; p_nickname: string }
+        Returns: string
+      }
+      check_recruitment_protocol: {
+        Args: { p_game_id: string; p_nickname: string; p_protocol: string }
+        Returns: string
+      }
+      claim_berlin_fm_link_code: { Args: { p_code: string }; Returns: string }
+      claim_recruitment_application_member: {
+        Args: { p_game_id: string; p_nickname: string; p_protocol: string }
+        Returns: string
+      }
+      claim_recruitment_member: {
+        Args: { p_code: string; p_game_id: string; p_nickname: string }
+        Returns: string
+      }
       current_book_access: { Args: Record<PropertyKey, never>; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      generate_member_link_claim_code: {
+        Args: { p_member_id: string }
+        Returns: string
+      }
+      generate_recruitment_claim_code: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       get_recruitment_managers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -758,6 +1019,10 @@ export type Database = {
           email: string
           user_id: string
         }[]
+      }
+      register_game_recruitment: {
+        Args: { p_game_id: string; p_nickname: string }
+        Returns: string
       }
       request_member_link: { Args: { _nick: string }; Returns: string }
       review_member_link: {
@@ -802,6 +1067,14 @@ export type Database = {
           p_previous_member: boolean
         }
         Returns: string
+      }
+      submit_recruitment_with_protocol: {
+        Args: {
+          p_game_id: string
+          p_nickname: string
+          p_previous_member: boolean
+        }
+        Returns: Json
       }
     }
     Enums: {
