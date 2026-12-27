@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as RadioRouteImport } from './routes/radio'
 import { Route as RecrutamentoRouteImport } from './routes/recrutamento'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedBerlinFmRouteImport } from './routes/_authenticated/berlin-fm'
@@ -31,6 +32,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RadioRoute = RadioRouteImport.update({
+  id: '/radio',
+  path: '/radio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecrutamentoRoute = RecrutamentoRouteImport.update({
@@ -68,6 +74,7 @@ const ApiBerlinFmDiscordRoute = ApiBerlinFmDiscordRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/radio': typeof RadioRoute
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/berlin-fm': typeof AuthenticatedBerlinFmRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/radio': typeof RadioRoute
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/berlin-fm': typeof AuthenticatedBerlinFmRoute
@@ -90,6 +98,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/radio': typeof RadioRoute
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/berlin-fm': typeof AuthenticatedBerlinFmRoute
@@ -102,6 +111,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/radio'
     | '/recrutamento'
     | '/reset-password'
     | '/berlin-fm'
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/radio'
     | '/recrutamento'
     | '/reset-password'
     | '/berlin-fm'
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/radio'
     | '/recrutamento'
     | '/reset-password'
     | '/_authenticated/berlin-fm'
@@ -135,6 +147,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  RadioRoute: typeof RadioRoute
   RecrutamentoRoute: typeof RecrutamentoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiBerlinFmDiscordRoute: typeof ApiBerlinFmDiscordRoute
@@ -161,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/radio': {
+      id: '/radio'
+      path: '/radio'
+      fullPath: '/radio'
+      preLoaderRoute: typeof RadioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recrutamento': {
@@ -227,6 +247,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  RadioRoute: RadioRoute,
   RecrutamentoRoute: RecrutamentoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiBerlinFmDiscordRoute: ApiBerlinFmDiscordRoute,
