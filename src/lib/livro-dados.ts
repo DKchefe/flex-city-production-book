@@ -45,6 +45,8 @@ export async function buscarSemana(semana: string): Promise<MembroSemana[]> {
       .from("members")
       .select("id, name, rank, joined_on, sector, responsible_user_id")
       .lte("joined_on", fimDaSemana(semana))
+      // Perfil secundário mantido para login/vínculo, mas oculto do Caderno.
+      .neq("name", "DK00 2º")
       .order("name")
       .order("id"),
     supabase
