@@ -157,7 +157,24 @@ function CentralBerlin(props: { acesso: AcessoLivro; email: string; onSair: () =
   const abaAtiva = normalizarAba(search.tab, acesso.admin);
   const [menuAberto, setMenuAberto] = useState(false);
   const perfil = useMeuPerfil(acesso.user_id);
+const permissaoRecrutamento = useQuery({
+  queryKey: ["permissao-recrutamento", acesso.user_id],
+  queryFn: async () => {
+    const rpc = supabase.rpc.bind(supabase) as unknown as (
+      name: string,
+      args?: Record<string, string>
+    ) => Promise<{ data: unknown; error: { message: string } | null }>;
 
+    const { data, error } = await rpc("can_manage_recruitment", {
+      _user_id: acesso.user_id,
+    });
+
+    if (error) throw new Error(error.message);
+
+    return data === true;
+  },
+  enabled: !acesso.admin,
+});
   const livro = useQuery({
     queryKey: ["livro", semana],
     queryFn: () => buscarSemana(semana),
