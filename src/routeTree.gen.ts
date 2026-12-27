@@ -14,9 +14,10 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RecrutamentoRouteImport } from './routes/recrutamento'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedBerlinFmRouteImport } from './routes/_authenticated/berlin-fm'
 import { Route as AuthenticatedLivroRouteImport } from './routes/_authenticated/livro'
 import { Route as AuthenticatedRecrutamentoPainelRouteImport } from './routes/_authenticated/recrutamento-painel'
-import { Route as AuthenticatedBerlinFmRouteImport } from './routes/_authenticated/berlin-fm'
+import { Route as ApiBerlinFmDiscordRouteImport } from './routes/api/berlin-fm/discord'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,6 +43,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedBerlinFmRoute = AuthenticatedBerlinFmRouteImport.update({
+  id: '/berlin-fm',
+  path: '/berlin-fm',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedLivroRoute = AuthenticatedLivroRouteImport.update({
   id: '/livro',
   path: '/livro',
@@ -53,10 +59,10 @@ const AuthenticatedRecrutamentoPainelRoute =
     path: '/recrutamento-painel',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedBerlinFmRoute = AuthenticatedBerlinFmRouteImport.update({
-  id: '/berlin-fm',
-  path: '/berlin-fm',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const ApiBerlinFmDiscordRoute = ApiBerlinFmDiscordRouteImport.update({
+  id: '/api/berlin-fm/discord',
+  path: '/api/berlin-fm/discord',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -64,17 +70,20 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/berlin-fm': typeof AuthenticatedBerlinFmRoute
   '/livro': typeof AuthenticatedLivroRoute
   '/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
-  '/berlin-fm': typeof AuthenticatedBerlinFmRoute
+  '/api/berlin-fm/discord': typeof ApiBerlinFmDiscordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/berlin-fm': typeof AuthenticatedBerlinFmRoute
   '/livro': typeof AuthenticatedLivroRoute
   '/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
+  '/api/berlin-fm/discord': typeof ApiBerlinFmDiscordRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -83,9 +92,10 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/recrutamento': typeof RecrutamentoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/berlin-fm': typeof AuthenticatedBerlinFmRoute
   '/_authenticated/livro': typeof AuthenticatedLivroRoute
   '/_authenticated/recrutamento-painel': typeof AuthenticatedRecrutamentoPainelRoute
-  '/_authenticated/berlin-fm': typeof AuthenticatedBerlinFmRoute
+  '/api/berlin-fm/discord': typeof ApiBerlinFmDiscordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -94,17 +104,20 @@ export interface FileRouteTypes {
     | '/auth'
     | '/recrutamento'
     | '/reset-password'
+    | '/berlin-fm'
     | '/livro'
     | '/recrutamento-painel'
-    | '/berlin-fm'
+    | '/api/berlin-fm/discord'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/recrutamento'
     | '/reset-password'
+    | '/berlin-fm'
     | '/livro'
     | '/recrutamento-painel'
+    | '/api/berlin-fm/discord'
   id:
     | '__root__'
     | '/'
@@ -112,8 +125,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/recrutamento'
     | '/reset-password'
+    | '/_authenticated/berlin-fm'
     | '/_authenticated/livro'
     | '/_authenticated/recrutamento-painel'
+    | '/api/berlin-fm/discord'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -122,6 +137,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   RecrutamentoRoute: typeof RecrutamentoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiBerlinFmDiscordRoute: typeof ApiBerlinFmDiscordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -161,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/berlin-fm': {
+      id: '/_authenticated/berlin-fm'
+      path: '/berlin-fm'
+      fullPath: '/berlin-fm'
+      preLoaderRoute: typeof AuthenticatedBerlinFmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/livro': {
       id: '/_authenticated/livro'
       path: '/livro'
@@ -175,26 +198,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRecrutamentoPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/berlin-fm': {
-      id: '/_authenticated/berlin-fm'
-      path: '/berlin-fm'
-      fullPath: '/berlin-fm'
-      preLoaderRoute: typeof AuthenticatedBerlinFmRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/api/berlin-fm/discord': {
+      id: '/api/berlin-fm/discord'
+      path: '/api/berlin-fm/discord'
+      fullPath: '/api/berlin-fm/discord'
+      preLoaderRoute: typeof ApiBerlinFmDiscordRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBerlinFmRoute: typeof AuthenticatedBerlinFmRoute
   AuthenticatedLivroRoute: typeof AuthenticatedLivroRoute
   AuthenticatedRecrutamentoPainelRoute: typeof AuthenticatedRecrutamentoPainelRoute
-  AuthenticatedBerlinFmRoute: typeof AuthenticatedBerlinFmRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBerlinFmRoute: AuthenticatedBerlinFmRoute,
   AuthenticatedLivroRoute: AuthenticatedLivroRoute,
   AuthenticatedRecrutamentoPainelRoute: AuthenticatedRecrutamentoPainelRoute,
-  AuthenticatedBerlinFmRoute: AuthenticatedBerlinFmRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -206,6 +229,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   RecrutamentoRoute: RecrutamentoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiBerlinFmDiscordRoute: ApiBerlinFmDiscordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,61 +1,23 @@
-
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-function createSecretKeyFetch(secretKey: string): typeof fetch {
-  return (input, init) => {
-    const headers = new Headers(
-      typeof Request !== "undefined" && input instanceof Request
-        ? input.headers
-        : undefined,
-    );
-
-    if (init?.headers) {
-      new Headers(init.headers).forEach((value, key) => {
-        headers.set(key, value);
-      });
-    }
-
-    if (headers.get("Authorization") === `Bearer ${secretKey}`) {
-      headers.delete("Authorization");
-    }
-
-    headers.set("apikey", secretKey);
-
-    return fetch(input, { ...init, headers });
-  };
-}
-
+// Mesmo banco usado pela API do bot. Só chame depois de confirmar is_berlin_admin.
 async function getAdminClient() {
-  const url = process.env["BERLIN_FM_SUPABASE_URL"];
-  const secretKey = process.env["BERLIN_FM_SUPABASE_SECRET_KEY"];
-
-  if (!url || !secretKey) {
-    throw new Error("A integração Berlin FM não está configurada no servidor.");
-  }
-
-  return createClient(url, secretKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-    global: {
-      fetch: createSecretKeyFetch(secretKey),
-    },
-  });
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
 }
 
 export const listarDjsBerlinFm = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin, error: permissionError } =
-      await context.supabase.rpc("is_berlin_admin", {
+    const { data: isAdmin, error: permissionError } = await context.supabase.rpc(
+      "is_berlin_admin",
+      {
         _user_id: context.userId,
-      });
+      },
+    );
 
     if (permissionError) {
       console.error("[Berlin FM] listarDjsBerlinFm falhou:", {
@@ -90,9 +52,7 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
       throw new Error("Não foi possível carregar os DJs vinculados.");
     }
 
-    const memberIds = [
-      ...new Set((rows ?? []).map((row) => row.member_id)),
-    ];
+    const memberIds = [...new Set((rows ?? []).map((row) => row.member_id))];
 
     let members: Array<{
       id: string;
@@ -102,10 +62,7 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
     }> = [];
 
     if (memberIds.length) {
-      const result = await db
-        .from("members")
-        .select("id,name,rank,sector")
-        .in("id", memberIds);
+      const result = await db.from("members").select("id,name,rank,sector").in("id", memberIds);
 
       if (result.error) {
         console.error("[Berlin FM] listarDjsBerlinFm falhou:", {
@@ -120,9 +77,7 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
       members = result.data ?? [];
     }
 
-    const byId = new Map(
-      members.map((member) => [member.id, member]),
-    );
+    const byId = new Map(members.map((member) => [member.id, member]));
 
     return (rows ?? []).map((dj) => ({
       ...dj,
@@ -141,10 +96,12 @@ export const atualizarStatusDjBerlinFm = createServerFn({
     }),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin, error: permissionError } =
-      await context.supabase.rpc("is_berlin_admin", {
+    const { data: isAdmin, error: permissionError } = await context.supabase.rpc(
+      "is_berlin_admin",
+      {
         _user_id: context.userId,
-      });
+      },
+    );
 
     if (permissionError || isAdmin !== true) {
       throw new Error("Acesso restrito à administração Berlin.");
@@ -177,42 +134,34 @@ export const atualizarStatusDjBerlinFm = createServerFn({
             updated_at: now,
           };
 
-    const { error } = await db
-      .from("berlin_fm_djs")
-      .update(update)
-      .eq("id", data.djId);
+    const { error } = await db.from("berlin_fm_djs").update(update).eq("id", data.djId);
 
     if (error) {
       throw new Error("Não foi possível atualizar a autorização do DJ.");
     }
 
-    const { error: auditError } = await db
-      .from("administrative_audit")
-      .insert({
-        actor_id: context.userId,
-        entity_type: "berlin_fm_dj",
-        entity_id: data.djId,
-        member_id: current.member_id,
-        action:
-          data.status === "authorized"
-            ? "DJ autorizado"
-            : data.status === "suspended"
-              ? "DJ suspenso"
-              : "Autorização de DJ removida",
-        old_values: {
-          status: current.status,
-          discord_username: current.discord_username,
-        },
-        new_values: {
-          status: data.status,
-        },
-      });
+    const { error: auditError } = await db.from("administrative_audit").insert({
+      actor_id: context.userId,
+      entity_type: "berlin_fm_dj",
+      entity_id: data.djId,
+      member_id: current.member_id,
+      action:
+        data.status === "authorized"
+          ? "DJ autorizado"
+          : data.status === "suspended"
+            ? "DJ suspenso"
+            : "Autorização de DJ removida",
+      old_values: {
+        status: current.status,
+        discord_username: current.discord_username,
+      },
+      new_values: {
+        status: data.status,
+      },
+    });
 
     if (auditError) {
-      console.error(
-        "[Berlin FM] Falha ao registrar auditoria:",
-        auditError.message,
-      );
+      console.error("[Berlin FM] Falha ao registrar auditoria:", auditError.message);
     }
 
     return { success: true };
@@ -223,18 +172,12 @@ export const verificarAcessoBerlinFm = createServerFn({
 })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.rpc(
-      "is_berlin_admin",
-      {
-        _user_id: context.userId,
-      },
-    );
+    const { data, error } = await context.supabase.rpc("is_berlin_admin", {
+      _user_id: context.userId,
+    });
 
     if (error) {
-      console.error(
-        "[Berlin FM] Erro ao verificar acesso:",
-        error.message,
-      );
+      console.error("[Berlin FM] Erro ao verificar acesso:", error.message);
 
       throw new Error("Não foi possível confirmar sua autorização.");
     }

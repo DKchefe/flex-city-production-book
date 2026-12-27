@@ -24,14 +24,12 @@ export function DiscordTab() {
     try {
       const resultado = await vincularDiscord({ data: { code: valor } });
 
-      if (resultado === "success") {
+      if (resultado.ok) {
         setVinculado(true);
         setCode("");
-        toast.success("Sua conta Discord foi vinculada à Berlin!");
-      } else if (resultado === "already_linked") {
-        toast.error("Esta conta do site ou Discord já está vinculada.");
+        toast.success(resultado.texto);
       } else {
-        toast.error("Código inválido, expirado ou já utilizado. Gere outro no Discord.");
+        toast.error(resultado.texto);
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível concluir o vínculo.");
@@ -75,7 +73,7 @@ export function DiscordTab() {
                 <h3 className="font-display text-xl font-bold uppercase">Vincular minha conta</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   No Discord da Berlin, utilize o comando <strong>/vincular</strong>. O bot enviará
-                  um código temporário por mensagem privada.
+                  um código temporário que só você consegue ver.
                 </p>
               </div>
             </div>
@@ -92,7 +90,14 @@ export function DiscordTab() {
                 placeholder="Ex.: A2BC3D4E"
                 className="h-12 text-center font-mono text-lg uppercase tracking-[0.3em]"
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase())}
+                onChange={(event) =>
+                  setCode(
+                    event.target.value
+                      .replace(/[^a-zA-Z0-9]/g, "")
+                      .slice(0, 8)
+                      .toUpperCase(),
+                  )
+                }
                 disabled={enviando}
               />
               <Button type="submit" className="w-full" disabled={enviando || code.length !== 8}>
