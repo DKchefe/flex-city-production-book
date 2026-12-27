@@ -634,6 +634,25 @@ export type Database = {
         }
         Relationships: []
       }
+      recruitment_manager_access: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -707,9 +726,22 @@ export type Database = {
     }
     Functions: {
       can_edit_member: { Args: { _member_id: string }; Returns: boolean }
+      can_manage_recruitment: { Args: { _user_id: string }; Returns: boolean }
       can_view_book: { Args: { _user_id: string }; Returns: boolean }
       current_book_access: { Args: Record<PropertyKey, never>; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_recruitment_managers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          authorized: boolean
+          email: string
+          user_id: string
+        }[]
+      }
+      grant_recruitment_access: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -719,6 +751,14 @@ export type Database = {
       }
       is_berlin_admin: { Args: { _user_id: string }; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
+      list_recruitment_managers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          authorized: boolean
+          email: string
+          user_id: string
+        }[]
+      }
       request_member_link: { Args: { _nick: string }; Returns: string }
       review_member_link: {
         Args: {
@@ -734,6 +774,10 @@ export type Database = {
         Returns: undefined
       }
       revoke_member_link: { Args: { _user_id: string }; Returns: undefined }
+      revoke_recruitment_access: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       save_book_member: {
         Args: {
           _joined: string
@@ -745,6 +789,10 @@ export type Database = {
       }
       set_book_status: {
         Args: { _member_id: string; _status: string; _week: string }
+        Returns: undefined
+      }
+      set_recruitment_manager_access: {
+        Args: { _enabled: boolean; _user_id: string }
         Returns: undefined
       }
       submit_recruitment_application: {
