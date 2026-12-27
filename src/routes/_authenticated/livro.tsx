@@ -12,6 +12,7 @@ import {
   Menu,
   MessageCircle,
   MessageSquare,
+  Radio,
   Search,
   ShieldCheck,
   User,
@@ -397,6 +398,20 @@ function CentralBerlin(props: {
                   </button>
                 );
               })}
+
+              {acesso.admin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigate({ to: "/berlin-fm" });
+                    setMenuAberto(false);
+                  }}
+                  className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Radio className="size-4" />
+                  Berlin FM
+                </button>
+              )}
 
               {(acesso.admin ||
                 permissaoRecrutamento.data === true) && (
