@@ -25,7 +25,8 @@ import {
 } from "@/lib/berlin-modulos";
 import type { ResponsavelOpcao } from "@/lib/livro-dados";
 import { cn } from "@/lib/utils";
-
+import { buscarAvataresPorUsuario } from "@/lib/perfil";
+import { AvatarPerfil } from "./Avatar";
 import { SchemaPendenteBanner } from "./SchemaPendenteBanner";
 
 interface Props {
@@ -80,6 +81,15 @@ export function ChatTab({ acesso, contatos }: Props) {
   });
 
   const nomesContatos = new Map(contatos.map((c) => [c.userId, c.rotulo]));
+  const idsParticipantes = [
+  acesso.user_id,
+  ...contatos.map((c) => c.userId),
+];
+
+const avatares = useQuery({
+  queryKey: ["chat-avatares", idsParticipantes],
+  queryFn: () => buscarAvataresPorUsuario(idsParticipantes),
+});
   const totalNaoLidas = (conversas.data ?? []).filter((c) => c.naoLida).length;
 
   function enviar(e: FormEvent) {
@@ -212,9 +222,43 @@ export function ChatTab({ acesso, contatos }: Props) {
                     const minha = m.sender_id === acesso.user_id;
                     return (
                       <div
-                        key={m.id}
-                        className={cn("flex flex-col", minha ? "items-end" : "items-start")}
-                      >
+  key={m.id}
+  className={cn(
+    "flex items-end gap-2",
+    minha ? "justify-end" : "justify-start"
+  )}
+>
+  {!minha && (
+    <AvatarPerfil
+      src={avatares.data?.[m.sender_id]}
+      className="size-8"
+    />
+  )}
+
+  <div className={cn("flex flex-col", minha ? "items-end" : "items-start")}>
+    <div
+      className={cn(
+        "max-w-[80%] rounded-xl px-3.5 py-2 text-sm",
+        minha
+          ? "bg-primary text-primary-foreground"
+          : "border bg-background text-foreground"
+      )}
+    >
+      <p className="whitespace-pre-wrap">{m.content}</p>
+    </div>
+
+    <span className="mt-0.5 font-mono text-[0.62rem] text-muted-foreground">
+      {format(new Date(m.created_at), "dd/MM HH:mm", { locale: ptBR })}
+    </span>
+  </div>
+
+  {minha && (
+    <AvatarPerfil
+      src={avatares.data?.[m.sender_id]}
+      className="size-8"
+    />
+  )}
+</div>
                         <div
                           className={cn(
                             "max-w-[80%] rounded-xl px-3.5 py-2 text-sm",
