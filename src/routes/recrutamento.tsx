@@ -21,12 +21,14 @@ function RecrutamentoPage() {
   const [nickname, setNickname] = useState("");
   const [gameId, setGameId] = useState("");
   const [previousMember, setPreviousMember] = useState("");
+
   const [etapa, setEtapa] = useState<
     "formulario" | "confirmacao" | "sucesso"
   >("formulario");
 
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [protocolo, setProtocolo] = useState("");
 
   const [consultaNickname, setConsultaNickname] = useState("");
   const [consultaGameId, setConsultaGameId] = useState("");
@@ -46,51 +48,17 @@ function RecrutamentoPage() {
     setEtapa("confirmacao");
   }
 
- async function consultarAprovacao() {
-  if (
-    !consultaNickname.trim() ||
-    !consultaGameId.trim() ||
-    !consultaProtocolo.trim()
-  ) {
-    setConsultaStatus(
-      "Preencha seu nickname, ID do jogo e protocolo."
-    );
-    return;
-  }
-
-  setConsultando(true);
-  setConsultaStatus("");
-
-  try {
-    const { data, error } = await (
-      supabase as unknown as {
-        rpc: (
-          name: string,
-          args: Record<string, string>
-        ) => Promise<{
-          data: string | null;
-          error: { message: string } | null;
-        }>;
-      }
-    ).rpc("check_recruitment_protocol", {
-      p_nickname: consultaNickname.trim(),
-      p_game_id: consultaGameId.trim(),
-      p_protocol: consultaProtocolo.trim(),
-    });
-
-    if (error) {
+  async function consultarAprovacao() {
+    if (
+      !consultaNickname.trim() ||
+      !consultaGameId.trim() ||
+      !consultaProtocolo.trim()
+    ) {
       setConsultaStatus(
-        "Não foi possível consultar sua inscrição. Tente novamente."
+        "Preencha seu nickname, ID do jogo e protocolo secreto."
       );
-    } else {
-      setConsultaStatus(data || "Não encontrado");
+      return;
     }
-  } catch {
-    setConsultaStatus("Erro de conexão. Tente novamente.");
-  } finally {
-    setConsultando(false);
-  }
-}
 
     setConsultando(true);
     setConsultaStatus("");
@@ -106,9 +74,10 @@ function RecrutamentoPage() {
             error: { message: string } | null;
           }>;
         }
-      ).rpc("check_recruitment_approval", {
+      ).rpc("check_recruitment_protocol", {
         p_nickname: consultaNickname.trim(),
         p_game_id: consultaGameId.trim(),
+        p_protocol: consultaProtocolo.trim(),
       });
 
       if (error) {
@@ -130,33 +99,47 @@ function RecrutamentoPage() {
     setErro("");
 
     try {
-      const { error } = await (
+      const { data, error } = await (
         supabase as unknown as {
           rpc: (
             name: string,
             args: Record<string, string | boolean>
           ) => Promise<{
+            data: {
+              application_id: string;
+              protocol: string;
+            } | null;
             error: { message: string } | null;
           }>;
         }
-      ).rpc("submit_recruitment_application", {
+      ).rpc("submit_recruitment_with_protocol", {
         p_nickname: nickname.trim(),
         p_game_id: gameId.trim(),
         p_previous_member: previousMember === "sim",
       });
 
-      if (error) {
+      if (error || !data?.protocol) {
         setErro(
           "Não foi possível enviar seu cadastro. Confira sua conexão e tente novamente."
         );
         return;
       }
 
+      setProtocolo(data.protocol);
       setEtapa("sucesso");
     } catch {
       setErro("Erro de conexão. Tente novamente.");
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function copiarProtocolo() {
+    try {
+      await navigator.clipboard.writeText(protocolo);
+      setErro("");
+    } catch {
+      setErro("Não foi possível copiar. Anote seu protocolo manualmente.");
     }
   }
 
@@ -186,8 +169,9 @@ function RecrutamentoPage() {
                 </h2>
 
                 <p className="mt-2 text-sm text-zinc-400">
-                  Consulte o resultado da sua inscrição utilizando seu
-                  nickname e seu ID do Flex City.
+                  Consulte sua inscrição utilizando seu nickname,
+                  ID do Flex City e protocolo secreto recebido
+                  ao concluir o cadastro.
                 </p>
 
                 <div className="mt-5 space-y-4">
@@ -204,6 +188,14 @@ function RecrutamentoPage() {
                     onChange={(e) => setConsultaGameId(e.target.value)}
                     placeholder="Seu ID do jogo"
                     maxLength={50}
+                    className="w-full rounded-lg border border-white/10 bg-[#11151d] px-4 py-3 text-white outline-none focus:border-amber-500"
+                  />
+
+                  <input
+                    value={consultaProtocolo}
+                    onChange={(e) => setConsultaProtocolo(e.target.value)}
+                    placeholder="Seu protocolo secreto"
+                    maxLength={32}
                     className="w-full rounded-lg border border-white/10 bg-[#11151d] px-4 py-3 text-white outline-none focus:border-amber-500"
                   />
 
@@ -227,8 +219,9 @@ function RecrutamentoPage() {
                           </p>
 
                           <p className="mt-2 text-sm text-zinc-300">
-                            Sua entrada na Berlin foi aprovada. Você já pode
-                            prosseguir para a criação da sua conta.
+                            Sua entrada na Berlin foi aprovada.
+                            Você já pode prosseguir para a criação
+                            da sua conta.
                           </p>
 
                           <a
@@ -240,8 +233,8 @@ function RecrutamentoPage() {
                         </>
                       ) : consultaStatus === "Pendente" ? (
                         <p className="text-amber-400">
-                          Sua inscrição ainda está em análise. Aguarde a
-                          equipe de recrutamento.
+                          Sua inscrição ainda está em análise.
+                          Aguarde a equipe de recrutamento.
                         </p>
                       ) : consultaStatus === "Recusado" ? (
                         <p className="text-red-400">
@@ -249,7 +242,9 @@ function RecrutamentoPage() {
                         </p>
                       ) : (
                         <p className="text-zinc-300">
-                          {consultaStatus}
+                          {consultaStatus === "Protocolo necessário"
+                            ? "Informe seu protocolo secreto para consultar a inscrição."
+                            : consultaStatus}
                         </p>
                       )}
                     </div>
@@ -262,9 +257,9 @@ function RecrutamentoPage() {
               </h2>
 
               <p className="mt-3 leading-relaxed text-zinc-400">
-                Este é o primeiro passo para quem deseja conhecer e
-                participar da nossa organização. Preencha seus dados
-                com atenção.
+                Este é o primeiro passo para quem deseja conhecer
+                e participar da nossa organização. Preencha seus
+                dados com atenção.
               </p>
 
               <div className="my-7 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
@@ -283,8 +278,7 @@ function RecrutamentoPage() {
                     Conheça as regras e responsabilidades do grupo.
                   </li>
                   <li>
-                    Participe das atividades e cumpra os compromissos
-                    assumidos.
+                    Participe das atividades e cumpra os compromissos assumidos.
                   </li>
                   <li>
                     Em caso de dúvidas, procure um recrutador ou responsável.
@@ -368,8 +362,7 @@ function RecrutamentoPage() {
 
                   <span>
                     Confirmo que as informações fornecidas são verdadeiras
-                    e que entendo que o cadastro não garante aprovação
-                    automática.
+                    e que entendo que o cadastro não garante aprovação automática.
                   </span>
                 </label>
 
@@ -460,8 +453,36 @@ function RecrutamentoPage() {
 
               <p className="mt-3 leading-relaxed text-zinc-400">
                 Sua inscrição foi enviada para análise da equipe de
-                recrutamento da Berlin. Aguarde as próximas orientações.
+                recrutamento da Berlin. Guarde seu protocolo secreto:
+                você precisará dele para consultar sua aprovação.
               </p>
+
+              <div className="mt-6 rounded-xl border border-amber-500/30 bg-[#090b10] p-6">
+                <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">
+                  Seu protocolo secreto
+                </p>
+
+                <p className="mt-4 break-all rounded-lg border border-white/10 bg-[#11151d] px-4 py-4 font-mono text-xl font-bold tracking-widest text-white">
+                  {protocolo}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={copiarProtocolo}
+                  className="mt-4 w-full rounded-lg bg-amber-500 px-5 py-3 font-bold text-black transition hover:bg-amber-400"
+                >
+                  Copiar meu protocolo
+                </button>
+
+                <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+                  Atenção: este protocolo será exibido somente agora.
+                  Salve-o em um local seguro e não compartilhe com outras pessoas.
+                </p>
+
+                {erro && (
+                  <p className="mt-3 text-sm text-red-400">{erro}</p>
+                )}
+              </div>
 
               <div className="mt-8 rounded-xl border border-amber-500/20 bg-[#090b10] p-6">
                 <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">
@@ -490,4 +511,3 @@ function RecrutamentoPage() {
     </main>
   );
 }
-
