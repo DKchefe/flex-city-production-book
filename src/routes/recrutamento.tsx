@@ -24,7 +24,10 @@ function RecrutamentoPage() {
   const [etapa, setEtapa] = useState<"formulario" | "confirmacao" | "sucesso">("formulario");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-
+  const [consultaNickname, setConsultaNickname] = useState("");
+  const [consultaGameId, setConsultaGameId] = useState("");
+  const [consultaStatus, setConsultaStatus] = useState("");
+  const [consultando, setConsultando] = useState(false);
   function revisar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErro("");
@@ -37,7 +40,42 @@ function RecrutamentoPage() {
     setEtapa("confirmacao");
   }
 
-  async function enviarCadastro() {
+  async function enviarCadastro()  async function consultarAprovacao() {
+    if (!consultaNickname.trim() || !consultaGameId.trim()) {
+      setConsultaStatus("Preencha seu nickname e seu ID do jogo.");
+      return;
+    }
+
+    setConsultando(true);
+    setConsultaStatus("");
+
+    try {
+      const { data, error } = await (
+        supabase as unknown as {
+          rpc: (
+            name: string,
+            args: Record<string, string>
+          ) => Promise<{
+            data: string | null;
+            error: { message: string } | null;
+          }>;
+        }
+      ).rpc("check_recruitment_approval", {
+        p_nickname: consultaNickname,
+        p_game_id: consultaGameId,
+      });
+
+      if (error) {
+        setConsultaStatus("Não foi possível consultar sua inscrição. Tente novamente.");
+      } else {
+        setConsultaStatus(data || "Não encontrado");
+      }
+    } catch {
+      setConsultaStatus("Erro de conexão. Tente novamente.");
+    } finally {
+      setConsultando(false);
+    }
+  } {
     setEnviando(true);
     setErro("");
 
