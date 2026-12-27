@@ -1,9 +1,16 @@
 
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, ClipboardList, ShieldAlert, X } from "lucide-react";
+import {
+  Check,
+  ClipboardList,
+  ShieldAlert,
+  X,
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -23,11 +30,24 @@ type StatusInscricao = "Aprovado" | "Recusado";
 const rpc = supabase.rpc.bind(supabase) as unknown as (
   name: string,
   args?: Record<string, string>
-) => Promise<{ data: unknown; error: { message: string } | null }>;
+) => Promise<{
+  data: unknown;
+  error: { message: string } | null;
+}>;
 
 async function verificarPermissao(userId: string): Promise<boolean> {
   const { data, error } = await rpc("can_manage_recruitment", {
     _user_id: userId,
+  });
+
+  if (error) throw new Error(error.message);
+
+  return data === true;
+}
+
+async function verificarAdministrador(): Promise<boolean> {
+  const { data, error } = await rpc("is_berlin_admin", {
+    _user_id: (await supabase.auth.getUser()).data.user?.id ?? "",
   });
 
   if (error) throw new Error(error.message);
@@ -58,6 +78,20 @@ async function atualizarStatus(input: {
   if (error) throw new Error(error.message);
 }
 
+async function registrarRecrutamento(input: {
+  nickname: string;
+  gameId: string;
+}) {
+  const { data, error } = await rpc("register_game_recruitment", {
+    p_nickname: input.nickname,
+    p_game_id: input.gameId,
+  });
+
+  if (error) throw new Error(error.message);
+
+  return data;
+}
+
 export const Route = createFileRoute(
   "/_authenticated/recrutamento-painel"
 )({
@@ -70,9 +104,18 @@ function PainelRecrutamento() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const [nicknameJogo, setNicknameJogo] = useState("");
+  const [gameIdJogo, setGameIdJogo] = useState("");
+
   const permissao = useQuery({
     queryKey: ["permissao-recrutamento", user.id],
     queryFn: () => verificarPermissao(user.id),
+  });
+
+  const administrador = useQuery({
+    queryKey: ["administrador-recrutamento", user.id],
+    queryFn: verificarAdministrador,
+    enabled: permissao.data === true,
   });
 
   const inscricoes = useQuery({
@@ -89,6 +132,7 @@ function PainelRecrutamento() {
           ? "Inscrição aprovada."
           : "Inscrição recusada."
       );
+
       void queryClient.invalidateQueries({
         queryKey: ["inscricoes-recrutamento"],
       });
@@ -101,6 +145,39 @@ function PainelRecrutamento() {
       );
     },
   });
+
+  const registrar = useMutation({
+    mutationFn: registrarRecrutamento,
+    onSuccess: () => {
+      toast.success(
+        "Integrante registrado no Caderno como Novato!"
+      );
+
+      setNicknameJogo("");
+      setGameIdJogo("");
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível registrar o integrante."
+      );
+    },
+  });
+
+  function enviarRecrutamento(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!nicknameJogo.trim() || !gameIdJogo.trim()) {
+      toast.error("Preencha o nickname e o ID do jogo.");
+      return;
+    }
+
+    registrar.mutate({
+      nickname: nicknameJogo.trim(),
+      gameId: gameIdJogo.trim(),
+    });
+  }
 
   if (permissao.isPending) {
     return (
@@ -139,7 +216,10 @@ function PainelRecrutamento() {
           Sua conta não possui permissão para visualizar ou analisar
           inscrições de recrutamento.
         </p>
-        <Button variant="outline" onClick={() => void navigate({ to: "/livro" })}>
+        <Button
+          variant="outline"
+          onClick={() => void navigate({ to: "/livro" })}
+        >
           Voltar à Central Berlin
         </Button>
       </main>
@@ -147,7 +227,9 @@ function PainelRecrutamento() {
   }
 
   const lista = inscricoes.data ?? [];
-  const pendentes = lista.filter((item) => item.status === "Pendente");
+  const pendentes = lista.filter(
+    (item) => item.status === "Pendente"
+  );
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl space-y-6 px-4 py-8">
@@ -155,27 +237,104 @@ function PainelRecrutamento() {
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold">
           Berlin · Flex City
         </p>
+
         <h1 className="flex items-center gap-3 font-display text-3xl font-bold uppercase sm:text-4xl">
           <ClipboardList className="size-8 text-gold" />
           Painel de recrutamento
         </h1>
+
         <p className="text-sm text-muted-foreground">
-          Consulte as inscrições recebidas e registre a decisão da equipe
-          responsável pelo recrutamento.
+          Consulte inscrições do site e registre integrantes recrutados
+          diretamente dentro do Flex City.
         </p>
       </header>
 
+      {administrador.data === true && (
+        <section className="space-y-4 rounded-xl border border-gold/30 bg-card p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <UserPlus className="size-6 text-gold" />
+            <div>
+              <h2 className="font-display text-xl font-bold uppercase">
+                Registrar recrutamento pelo jogo
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Cadastro manual realizado por Bigode, Raul ou administrador.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={enviarRecrutamento} className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                Nickname no Flex City
+              </label>
+              <input
+                value={nicknameJogo}
+                onChange={(event) => setNicknameJogo(event.target.value)}
+                maxLength={60}
+                required
+                placeholder="Digite o nickname exato do jogador"
+                className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-gold"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                ID do Flex City
+              </label>
+              <input
+                value={gameIdJogo}
+                onChange={(event) => setGameIdJogo(event.target.value)}
+                maxLength={50}
+                required
+                placeholder="Digite o ID do jogador"
+                className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-gold"
+              />
+            </div>
+
+            <div className="rounded-lg border border-gold/20 bg-gold/5 p-3 text-sm text-muted-foreground">
+              O integrante será criado automaticamente no Caderno com
+              cargo Novato, setor Novatos e origem de recrutamento pelo jogo.
+            </div>
+
+            <Button
+              type="submit"
+              disabled={registrar.isPending}
+              className="w-full sm:w-auto"
+            >
+              <UserPlus className="mr-2 size-4" />
+              {registrar.isPending
+                ? "Registrando..."
+                : "Registrar integrante"}
+            </Button>
+          </form>
+        </section>
+      )}
+
+      {administrador.isError && (
+        <p className="text-sm text-destructive">
+          Não foi possível verificar a permissão de cadastro manual:
+          {administrador.error.message}
+        </p>
+      )}
+
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Total de inscrições</p>
-          <p className="mt-1 font-display text-3xl font-bold">{lista.length}</p>
+          <p className="text-xs text-muted-foreground">
+            Total de inscrições
+          </p>
+          <p className="mt-1 font-display text-3xl font-bold">
+            {lista.length}
+          </p>
         </div>
+
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Pendentes</p>
           <p className="mt-1 font-display text-3xl font-bold text-gold">
             {pendentes.length}
           </p>
         </div>
+
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Analisadas</p>
           <p className="mt-1 font-display text-3xl font-bold">
@@ -186,7 +345,7 @@ function PainelRecrutamento() {
 
       <section className="space-y-4">
         <h2 className="font-display text-xl font-bold uppercase">
-          Inscrições recebidas
+          Inscrições recebidas pelo site
         </h2>
 
         {inscricoes.isPending ? (
@@ -195,7 +354,8 @@ function PainelRecrutamento() {
           </p>
         ) : inscricoes.isError ? (
           <p className="text-sm text-destructive">
-            Não foi possível carregar as inscrições: {inscricoes.error.message}
+            Não foi possível carregar as inscrições:
+            {inscricoes.error.message}
           </p>
         ) : lista.length === 0 ? (
           <div className="rounded-xl border bg-card p-8 text-center">
@@ -219,6 +379,7 @@ function PainelRecrutamento() {
                       ID do jogo: {item.game_id}
                     </p>
                   </div>
+
                   <span className="rounded-full border px-3 py-1 text-xs">
                     {item.status}
                   </span>
@@ -227,13 +388,18 @@ function PainelRecrutamento() {
                 <div className="grid gap-2 text-sm sm:grid-cols-2">
                   <p>
                     Já participou da Berlin?{" "}
-                    <strong>{item.previous_member ? "Sim" : "Não"}</strong>
+                    <strong>
+                      {item.previous_member ? "Sim" : "Não"}
+                    </strong>
                   </p>
+
                   <p className="text-muted-foreground">
                     Enviada em:{" "}
-                    {format(new Date(item.created_at), "dd/MM/yyyy 'às' HH:mm", {
-                      locale: ptBR,
-                    })}
+                    {format(
+                      new Date(item.created_at),
+                      "dd/MM/yyyy 'às' HH:mm",
+                      { locale: ptBR }
+                    )}
                   </p>
                 </div>
 
@@ -243,18 +409,25 @@ function PainelRecrutamento() {
                       size="sm"
                       disabled={revisar.isPending}
                       onClick={() =>
-                        revisar.mutate({ id: item.id, status: "Aprovado" })
+                        revisar.mutate({
+                          id: item.id,
+                          status: "Aprovado",
+                        })
                       }
                     >
                       <Check className="size-4" />
                       Aprovar
                     </Button>
+
                     <Button
                       size="sm"
                       variant="outline"
                       disabled={revisar.isPending}
                       onClick={() =>
-                        revisar.mutate({ id: item.id, status: "Recusado" })
+                        revisar.mutate({
+                          id: item.id,
+                          status: "Recusado",
+                        })
                       }
                     >
                       <X className="size-4" />
@@ -269,7 +442,10 @@ function PainelRecrutamento() {
       </section>
 
       <footer className="border-t pt-4">
-        <Button variant="outline" onClick={() => void navigate({ to: "/livro" })}>
+        <Button
+          variant="outline"
+          onClick={() => void navigate({ to: "/livro" })}
+        >
           Voltar à Central Berlin
         </Button>
       </footer>
