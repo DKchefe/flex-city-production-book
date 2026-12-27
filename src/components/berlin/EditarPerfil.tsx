@@ -37,7 +37,11 @@ export function EditarPerfil({
         throw new Error("Sua conta não está vinculada a um integrante.");
       }
 
-      await salvarPerfil({ nome, memberId, avatar: arquivo });
+      await salvarPerfil({
+        nome,
+        memberId,
+        ...(arquivo !== undefined ? { avatar: arquivo } : {}),
+      });
     },
     onSuccess: () => {
       toast.success("Perfil atualizado");

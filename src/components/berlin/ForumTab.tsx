@@ -656,7 +656,7 @@ function AnexosForum({
     queryKey: chave,
     queryFn: () =>
       buscarAnexosForum(
-        postId ? { post_id: postId } : { topic_id: topicId },
+        postId ? { post_id: postId } : topicId ? { topic_id: topicId } : {},
       ),
     enabled: Boolean(postId || topicId),
   });
@@ -665,7 +665,7 @@ function AnexosForum({
     mutationFn: (arquivo: File) =>
       enviarAnexoForum({
         arquivo,
-        ...(postId ? { post_id: postId } : { topic_id: topicId }),
+        ...(postId ? { post_id: postId } : topicId ? { topic_id: topicId } : {}),
       }),
     onSuccess: () => {
       toast.success("Arquivo enviado com sucesso.");

@@ -259,20 +259,6 @@ const avatares = useQuery({
     />
   )}
 </div>
-                        <div
-                          className={cn(
-                            "max-w-[80%] rounded-xl px-3.5 py-2 text-sm",
-                            minha
-                              ? "bg-primary text-primary-foreground"
-                              : "border bg-background text-foreground",
-                          )}
-                        >
-                        <p className="whitespace-pre-wrap">{m.content}</p>
-                        </div>
-                        <span className="mt-0.5 font-mono text-[0.62rem] text-muted-foreground">
-                          {format(new Date(m.created_at), "dd/MM HH:mm", { locale: ptBR })}
-                        </span>
-                      </div>
                     );
                   })
                 )}
