@@ -271,7 +271,8 @@ export function AdminTab({ userIdAtual, semana, membros }: Props) {
 
       {/* Configuração de Metas Semanais */}
       <GerenciadorMetasAdmin userIdAtual={userIdAtual} semana={semana} membros={membros} />
-
+{/* Permissões do painel de recrutamento */}
+<GerenciadorPermissoesRecrutamento />
       {/* Comunicados oficiais */}
       <GerenciadorComunicadosAdmin userIdAtual={userIdAtual} />
 
