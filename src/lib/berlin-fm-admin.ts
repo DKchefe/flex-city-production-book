@@ -79,9 +79,40 @@ export const listarDjsBerlinFm = createServerFn({ method: "GET" })
 
     const byId = new Map(members.map((member) => [member.id, member]));
 
+    const historico = await db
+      .from("administrative_audit")
+      .select("id,entity_id,actor_id,action,created_at")
+      .eq("entity_type", "berlin_fm_dj")
+      .order("created_at", { ascending: false });
+    const autores = await db
+      .from("profiles")
+      .select("id,email")
+      .in("id", [...new Set((historico.data ?? []).map((h) => h.actor_id ?? ""))].filter(Boolean));
+
+    const falha = historico.error ?? autores.error;
+    if (falha) {
+      console.error("[Berlin FM] listarDjsBerlinFm falhou:", {
+        etapa: "consultar histórico",
+        message: falha.message,
+        code: falha.code,
+        details: falha.details,
+      });
+      throw new Error("Não foi possível carregar o histórico de autorizações.");
+    }
+
+    const emails = new Map((autores.data ?? []).map((p) => [p.id, p.email]));
+
     return (rows ?? []).map((dj) => ({
       ...dj,
       member: byId.get(dj.member_id) ?? null,
+      historico: (historico.data ?? [])
+        .filter((h) => h.entity_id === dj.id)
+        .map((h) => ({
+          id: h.id,
+          acao: h.action,
+          quando: h.created_at,
+          autor: emails.get(h.actor_id ?? "") ?? "Usuário não identificado",
+        })),
     }));
   });
 
@@ -134,9 +165,18 @@ export const atualizarStatusDjBerlinFm = createServerFn({
             updated_at: now,
           };
 
-    const { error } = await db.from("berlin_fm_djs").update(update).eq("id", data.djId);
+    const { data: gravado, error } = await db
+      .from("berlin_fm_djs")
+      .update(update)
+      .eq("id", data.djId)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
+    if (error || !gravado) {
+      console.error(
+        "[Berlin FM] Falha ao atualizar DJ:",
+        error?.message ?? "nenhuma linha gravada",
+      );
       throw new Error("Não foi possível atualizar a autorização do DJ.");
     }
 
@@ -164,7 +204,7 @@ export const atualizarStatusDjBerlinFm = createServerFn({
       console.error("[Berlin FM] Falha ao registrar auditoria:", auditError.message);
     }
 
-    return { success: true };
+    return { success: true, auditado: !auditError };
   });
 
 export const verificarAcessoBerlinFm = createServerFn({

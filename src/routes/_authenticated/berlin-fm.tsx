@@ -18,12 +18,14 @@ function GerenciarDjsBerlinFm() {
   const permissao = useQuery({
     queryKey: ["berlin-fm-djs-admin"],
     queryFn: listarDjsBerlinFm,
+    refetchInterval: 15_000,
   });
 
   const atualizar = useMutation({
     mutationFn: atualizarStatusDjBerlinFm,
-    onSuccess: () => {
-      toast.success("Permissão do DJ atualizada.");
+    onSuccess: ({ auditado }) => {
+      if (auditado) toast.success("Permissão do DJ atualizada.");
+      else toast.warning("Permissão atualizada, mas o histórico não foi registrado.");
       void queryClient.invalidateQueries({ queryKey: ["berlin-fm-djs-admin"] });
     },
     onError: (error) =>
@@ -42,7 +44,7 @@ function GerenciarDjsBerlinFm() {
     );
   }
 
-  if (permissao.isError) {
+  if (permissao.isError && !permissao.data) {
     const mensagem = permissao.error.message;
     const negado = /restrito|permissão administrativa/i.test(mensagem);
     return (
@@ -73,7 +75,7 @@ function GerenciarDjsBerlinFm() {
             ? "Removido"
             : "Aguardando autorização";
     return (
-      <article className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <article className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
           <p className="font-semibold">{dj.member?.name ?? dj.discord_username}</p>
           <p className="text-sm text-muted-foreground">
@@ -118,6 +120,18 @@ function GerenciarDjsBerlinFm() {
             </Button>
           )}
         </div>
+        {dj.historico.length > 0 && (
+          <details className="w-full text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Histórico ({dj.historico.length})</summary>
+            <ul className="mt-2 space-y-1">
+              {dj.historico.map((item) => (
+                <li key={item.id}>
+                  {new Date(item.quando).toLocaleString("pt-BR")} · {item.acao} · {item.autor}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </article>
     );
   }
@@ -136,6 +150,12 @@ function GerenciarDjsBerlinFm() {
           Gerenciamento de DJs vinculados, autorizações e suspensões.
         </p>
       </header>
+
+      {permissao.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Falha ao atualizar a lista. Os dados abaixo podem estar desatualizados.
+        </p>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border bg-card p-4">
