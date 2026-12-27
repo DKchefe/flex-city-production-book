@@ -394,6 +394,7 @@ export async function removerComentarioForum(id: string): Promise<void> {
 /* ===========================
  * CHAT PRIVADO
  * =========================== */
+
 export interface ConversaResumo {
   id: string;
   last_message_at: string;
@@ -404,65 +405,93 @@ export interface ConversaResumo {
 
 export interface MensagemChat {
   id: string;
-  conversation_id: string;
   sender_id: string;
-  body: string;
+  recipient_user_id: string | null;
+  content: string;
   created_at: string;
+  edited_at: string | null;
 }
 
-export async function buscarConversas(meuUserId: string): Promise<ConversaResumo[]> {
-  const { data: minhas, error } = await db
-    .from("conversation_participants")
-    .select("conversation_id,last_read_at,conversations(id,last_message_at)")
-    .eq("user_id", meuUserId);
+async function obterMeuUserId(): Promise<string> {
+  const { data, error } = await db.auth.getUser();
+
+  if (error) throw error;
+  if (!data.user) throw new Error("Usuário não autenticado.");
+
+  return data.user.id;
+}
+
+export async function buscarConversas(
+  meuUserId: string,
+): Promise<ConversaResumo[]> {
+  const { data, error } = await db
+    .from("chat_messages")
+    .select("id,sender_id,recipient_user_id,created_at")
+    .or(`sender_id.eq.${meuUserId},recipient_user_id.eq.${meuUserId}`)
+    .not("recipient_user_id", "is", null)
+    .order("created_at", { ascending: false });
+
   falhar(error);
 
-  const ids = (minhas ?? []).map((m) => m.conversation_id as string);
-  if (ids.length === 0) return [];
+  const conversas = new Map<string, ConversaResumo>();
 
-  const { data: todos, error: errTodos } = await db
-    .from("conversation_participants")
-    .select("conversation_id,user_id")
-    .in("conversation_id", ids);
-  falhar(errTodos);
+  for (const mensagem of data ?? []) {
+    const outroUserId =
+      mensagem.sender_id === meuUserId
+        ? mensagem.recipient_user_id
+        : mensagem.sender_id;
 
-  return (minhas ?? [])
-    .map((m) => {
-      const raw = m.conversations as
-        { id: string; last_message_at: string } | { id: string; last_message_at: string }[] | null;
-      const conv = Array.isArray(raw) ? (raw[0] ?? null) : raw;
-      const outro = (todos ?? []).find(
-        (t) => t.conversation_id === m.conversation_id && t.user_id !== meuUserId,
-      );
-      const lastMsg = conv?.last_message_at ?? "";
-      const lastRead = m.last_read_at as string | null;
-      return {
-        id: m.conversation_id as string,
-        last_message_at: lastMsg,
-        outroUserId: (outro?.user_id as string | undefined) ?? meuUserId,
-        last_read_at: lastRead,
-        naoLida: Boolean(lastMsg && (!lastRead || lastMsg > lastRead)),
-      };
-    })
-    .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+    if (!outroUserId || conversas.has(outroUserId)) continue;
+
+    conversas.set(outroUserId, {
+      id: outroUserId,
+      last_message_at: mensagem.created_at,
+      outroUserId,
+      last_read_at: null,
+      naoLida: false,
+    });
+  }
+
+  return Array.from(conversas.values());
 }
 
-export async function buscarMensagens(conversationId: string): Promise<MensagemChat[]> {
+export async function buscarMensagens(
+  outroUserId: string,
+): Promise<MensagemChat[]> {
+  const meuUserId = await obterMeuUserId();
+
   const { data, error } = await db
-    .from("messages")
-    .select("id,conversation_id,sender_id,body,created_at")
-    .eq("conversation_id", conversationId)
+    .from("chat_messages")
+    .select(
+      "id,sender_id,recipient_user_id,content,created_at,edited_at",
+    )
+    .or(
+      `and(sender_id.eq.${meuUserId},recipient_user_id.eq.${outroUserId}),and(sender_id.eq.${outroUserId},recipient_user_id.eq.${meuUserId})`,
+    )
     .order("created_at", { ascending: true })
     .limit(200);
+
   falhar(error);
+
   return (data ?? []) as MensagemChat[];
 }
 
-export async function iniciarConversa(outroUserId: string): Promise<string> {
-  const { data, error } = await db.rpc("get_or_create_dm", { _other_user_id: outroUserId });
-  falhar(error);
-  if (!data) throw new Error("Não foi possível iniciar a conversa.");
-  return data as string;
+export async function iniciarConversa(
+  outroUserId: string,
+): Promise<string> {
+  if (!outroUserId) {
+    throw new Error("Selecione um integrante para iniciar a conversa.");
+  }
+
+  const meuUserId = await obterMeuUserId();
+
+  if (outroUserId === meuUserId) {
+    throw new Error("Você não pode iniciar uma conversa consigo mesmo.");
+  }
+
+  // A conversa é identificada pelo ID do outro participante.
+  // Não é criada uma linha até que a primeira mensagem seja enviada.
+  return outroUserId;
 }
 
 export async function enviarMensagem(input: {
@@ -470,21 +499,37 @@ export async function enviarMensagem(input: {
   sender_id: string;
   body: string;
 }): Promise<void> {
-  const { error } = await db.from("messages").insert({
-    conversation_id: input.conversation_id,
-    sender_id: input.sender_id,
-    body: input.body.trim(),
+  const conteudo = input.body.trim();
+
+  if (!conteudo) {
+    throw new Error("Digite uma mensagem.");
+  }
+
+  const meuUserId = await obterMeuUserId();
+
+  if (input.sender_id !== meuUserId) {
+    throw new Error("Não foi possível validar o remetente.");
+  }
+
+  if (input.conversation_id === meuUserId) {
+    throw new Error("Destinatário inválido.");
+  }
+
+  const { error } = await db.from("chat_messages").insert({
+    sender_id: meuUserId,
+    recipient_user_id: input.conversation_id,
+    content: conteudo,
   });
+
   falhar(error);
 }
 
-export async function marcarConversaLida(conversationId: string, userId: string): Promise<void> {
-  const { error } = await db
-    .from("conversation_participants")
-    .update({ last_read_at: new Date().toISOString() })
-    .eq("conversation_id", conversationId)
-    .eq("user_id", userId);
-  falhar(error);
+export async function marcarConversaLida(
+  _conversationId: string,
+  _userId: string,
+): Promise<void> {
+  // A tabela atual não possui campo para registrar leitura.
+  // Esta função fica temporariamente sem operação.
 }
 
 /* ===========================
