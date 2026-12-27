@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
+  Link2,
   Home,
   LogOut,
   Menu,
@@ -23,6 +24,7 @@ import { AvatarPerfil } from "@/components/berlin/Avatar";
 import { AdminTab } from "@/components/berlin/AdminTab";
 import { ChatTab } from "@/components/berlin/ChatTab";
 import { ConsultaTab } from "@/components/berlin/ConsultaTab";
+import { DiscordTab } from "@/components/berlin/DiscordTab";
 import { EventosTab } from "@/components/berlin/EventosTab";
 import { ForumTab } from "@/components/berlin/ForumTab";
 import { InicioTab } from "@/components/berlin/InicioTab";
@@ -292,6 +294,7 @@ function CentralBerlin(props: {
     { id: "eventos", rotulo: "Eventos", icone: CalendarDays },
     { id: "forum", rotulo: "Fórum", icone: MessageSquare },
     { id: "chat", rotulo: "Chat", icone: MessageCircle },
+    { id: "discord", rotulo: "Discord", icone: Link2 },
     { id: "promocao", rotulo: "Auto-Promoção", icone: Award },
     { id: "consulta", rotulo: "Consulta", icone: Search },
     { id: "perfil", rotulo: "Perfil", icone: User },
@@ -511,6 +514,8 @@ function CentralBerlin(props: {
               contatos={responsaveis.data ?? []}
             />
           )}
+
+          {abaAtiva === "discord" && <DiscordTab />}
 
           {abaAtiva === "promocao" && (
             <PromocaoTab
