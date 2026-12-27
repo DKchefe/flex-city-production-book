@@ -1,0 +1,260 @@
+
+import { useState, type FormEvent } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/recrutamento")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Recrutamento | Berlin — Flex City" },
+      {
+        name: "description",
+        content: "Cadastro de novos integrantes da organização Berlin.",
+      },
+    ],
+  }),
+  component: RecrutamentoPage,
+});
+
+function RecrutamentoPage() {
+  const [nickname, setNickname] = useState("");
+  const [gameId, setGameId] = useState("");
+  const [previousMember, setPreviousMember] = useState("");
+  const [etapa, setEtapa] = useState<"formulario" | "confirmacao" | "sucesso">("formulario");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  function revisar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+
+    if (!nickname.trim() || !gameId.trim() || !previousMember) {
+      setErro("Preencha todas as informações para continuar.");
+      return;
+    }
+
+    setEtapa("confirmacao");
+  }
+
+  async function enviarCadastro() {
+    setEnviando(true);
+    setErro("");
+
+    const { error } = await supabase.rpc("submit_recruitment_application", {
+      p_nickname: nickname,
+      p_game_id: gameId,
+      p_previous_member: previousMember === "sim",
+    });
+
+    setEnviando(false);
+
+    if (error) {
+      setErro("Não foi possível enviar seu cadastro. Confira sua conexão e tente novamente.");
+      return;
+    }
+
+    setEtapa("sucesso");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#090b10] px-4 py-10 text-white">
+      <div className="mx-auto max-w-2xl">
+        <header className="mb-10 text-center">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.35em] text-amber-500">
+            Flex City • Organização
+          </p>
+          <h1 className="text-5xl font-bold tracking-tight">
+            BERLIN
+          </h1>
+          <p className="mt-3 text-sm text-zinc-400">
+            Processo de recrutamento e integração
+          </p>
+        </header>
+
+        <section className="rounded-xl border border-white/10 bg-[#11151d] p-6 shadow-2xl sm:p-9">
+          {etapa === "formulario" && (
+            <>
+              <h2 className="text-2xl font-bold">Seja bem-vindo à Berlin</h2>
+              <p className="mt-3 leading-relaxed text-zinc-400">
+                Este é o primeiro passo para quem deseja conhecer e participar
+                da nossa organização. Preencha seus dados com atenção.
+              </p>
+
+              <div className="my-7 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
+                <h3 className="font-semibold text-amber-400">
+                  Antes de começar
+                </h3>
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-zinc-300">
+                  <li>Respeite a hierarquia e as orientações da organização.</li>
+                  <li>Mantenha uma boa comunicação com os integrantes.</li>
+                  <li>Conheça as regras e responsabilidades do grupo.</li>
+                  <li>Participe das atividades e cumpra os compromissos assumidos.</li>
+                  <li>Em caso de dúvidas, procure um recrutador ou responsável.</li>
+                </ul>
+              </div>
+
+              <form onSubmit={revisar} className="space-y-5">
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Nickname no Flex City
+                  </label>
+                  <input
+                    value={nickname}
+                    onChange={(e) => setNickname(e.target.value)}
+                    maxLength={80}
+                    placeholder="Digite seu nickname exatamente como aparece no jogo"
+                    className="w-full rounded-lg border border-white/10 bg-[#090b10] px-4 py-3 text-white outline-none focus:border-amber-500"
+                    required
+                  />
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Confira letras, números, espaços e caracteres especiais.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    ID do jogo
+                  </label>
+                  <input
+                    value={gameId}
+                    onChange={(e) => setGameId(e.target.value)}
+                    maxLength={50}
+                    placeholder="Digite seu ID"
+                    className="w-full rounded-lg border border-white/10 bg-[#090b10] px-4 py-3 text-white outline-none focus:border-amber-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <p className="mb-3 text-sm font-medium">
+                    Você já participou da Berlin anteriormente?
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreviousMember("sim")}
+                      className={`rounded-lg border px-4 py-3 ${
+                        previousMember === "sim"
+                          ? "border-amber-500 bg-amber-500/10 text-amber-400"
+                          : "border-white/10 bg-[#090b10] text-zinc-300"
+                      }`}
+                    >
+                      Sim
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviousMember("nao")}
+                      className={`rounded-lg border px-4 py-3 ${
+                        previousMember === "nao"
+                          ? "border-amber-500 bg-amber-500/10 text-amber-400"
+                          : "border-white/10 bg-[#090b10] text-zinc-300"
+                      }`}
+                    >
+                      Não
+                    </button>
+                  </div>
+                </div>
+
+                <label className="flex items-start gap-3 text-sm text-zinc-400">
+                  <input type="checkbox" required className="mt-1 accent-amber-500" />
+                  <span>
+                    Confirmo que as informações fornecidas são verdadeiras e
+                    que entendo que o cadastro não garante aprovação automática.
+                  </span>
+                </label>
+
+                {erro && <p className="text-sm text-red-400">{erro}</p>}
+
+                <button
+                  type="submit"
+                  className="w-full rounded-lg bg-amber-500 px-5 py-3 font-bold text-black transition hover:bg-amber-400"
+                >
+                  Revisar cadastro
+                </button>
+              </form>
+            </>
+          )}
+
+          {etapa === "confirmacao" && (
+            <>
+              <h2 className="text-2xl font-bold">Confirme seus dados</h2>
+              <p className="mt-2 text-sm text-zinc-400">
+                Confira as informações antes de enviar sua inscrição.
+              </p>
+
+              <div className="my-6 space-y-4 rounded-lg bg-[#090b10] p-5">
+                <div>
+                  <p className="text-xs uppercase text-zinc-500">Nickname</p>
+                  <p className="mt-1 font-semibold">{nickname}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase text-zinc-500">ID do jogo</p>
+                  <p className="mt-1 font-semibold">{gameId}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase text-zinc-500">
+                    Participou anteriormente?
+                  </p>
+                  <p className="mt-1 font-semibold">
+                    {previousMember === "sim" ? "Sim" : "Não"}
+                  </p>
+                </div>
+              </div>
+
+              {erro && <p className="mb-4 text-sm text-red-400">{erro}</p>}
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setEtapa("formulario")}
+                  disabled={enviando}
+                  className="flex-1 rounded-lg border border-white/15 px-5 py-3 text-zinc-300"
+                >
+                  Voltar e corrigir
+                </button>
+                <button
+                  type="button"
+                  onClick={enviarCadastro}
+                  disabled={enviando}
+                  className="flex-1 rounded-lg bg-amber-500 px-5 py-3 font-bold text-black disabled:opacity-50"
+                >
+                  {enviando ? "Enviando..." : "Confirmar inscrição"}
+                </button>
+              </div>
+            </>
+          )}
+
+          {etapa === "sucesso" && (
+            <div className="text-center">
+              <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-amber-500/10 text-3xl text-amber-400">
+                ✓
+              </div>
+              <h2 className="text-2xl font-bold">Cadastro recebido!</h2>
+              <p className="mt-3 leading-relaxed text-zinc-400">
+                Sua inscrição foi enviada para análise da equipe de recrutamento
+                da Berlin. Aguarde as próximas orientações.
+              </p>
+
+              <div className="mt-8 rounded-xl border border-amber-500/20 bg-[#090b10] p-6">
+                <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">
+                  Apresentação Berlin
+                </p>
+                <div className="mt-4 flex min-h-48 items-center justify-center rounded-lg border border-dashed border-white/15 bg-[#11151d] p-6">
+                  <p className="max-w-sm text-sm leading-relaxed text-zinc-500">
+                    O vídeo de apresentação será disponibilizado aqui após
+                    sua inscrição. Aguarde a atualização desta área.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <footer className="mt-8 text-center text-xs text-zinc-600">
+          BERLIN • FLEX CITY
+        </footer>
+      </div>
+    </main>
+  );
+}
