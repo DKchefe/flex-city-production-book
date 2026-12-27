@@ -3,14 +3,10 @@ import { format, isSameDay, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   CalendarDays,
-  Check,
   Clock,
-  HelpCircle,
   MapPin,
   Plus,
   Trash2,
-  Users,
-  X,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -31,12 +27,10 @@ import { Textarea } from "@/components/ui/textarea";
 import type { AcessoLivro } from "@/lib/acesso";
 import {
   buscarEventos,
-  confirmarPresenca,
   ehTabelaPendente,
   removerEvento,
   salvarEvento,
   type EventoBerlin,
-  type StatusPresenca,
 } from "@/lib/berlin-modulos";
 import { cn } from "@/lib/utils";
 
@@ -46,32 +40,14 @@ interface Props {
   acesso: AcessoLivro;
 }
 
-const ESTILO_RSVP: Record<StatusPresenca, string> = {
-  Confirmado: "border-success/50 bg-success/15 text-success",
-  Talvez: "border-gold/50 bg-gold/15 text-gold",
-  Recusado: "border-destructive/50 bg-destructive/15 text-destructive",
-};
-
 export function EventosTab({ acesso }: Props) {
   const queryClient = useQueryClient();
   const [dataSelecionada, setDataSelecionada] = useState<Date | undefined>(undefined);
   const [abaLista, setAbaLista] = useState<"futuros" | "historico">("futuros");
   const [dialogAberto, setDialogAberto] = useState(false);
-
   const podeGerenciar = acesso.admin;
   const dados = useQuery({ queryKey: ["eventos-berlin"], queryFn: buscarEventos });
   const tabelaPendente = dados.isError && ehTabelaPendente(dados.error);
-
-  const rsvpMutation = useMutation({
-    mutationFn: confirmarPresenca,
-    onSuccess: () => {
-      toast.success("Presença atualizada!");
-      void queryClient.invalidateQueries({ queryKey: ["eventos-berlin"] });
-    },
-    onError: (err) =>
-      toast.error(err instanceof Error ? err.message : "Não foi possível confirmar presença."),
-  });
-
   const removerMutation = useMutation({
     mutationFn: removerEvento,
     onSuccess: () => {
@@ -84,8 +60,6 @@ export function EventosTab({ acesso }: Props) {
 
   const agora = Date.now();
   const eventos = useMemo(() => dados.data?.eventos ?? [], [dados.data]);
-  const presencas = useMemo(() => dados.data?.presencas ?? [], [dados.data]);
-
   const datasComEventos = useMemo(() => eventos.map((e) => parseISO(e.starts_at)), [eventos]);
 
   const filtrados = useMemo(() => {
@@ -118,9 +92,8 @@ export function EventosTab({ acesso }: Props) {
       </div>
 
       {tabelaPendente && (
-        <SchemaPendenteBanner modulo="Eventos e RSVP" tabelas="events, event_rsvps" />
-      )}
-
+      <SchemaPendenteBanner modulo="Eventos Berlin" tabelas="berlin_events" />
+)
       <div className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)]">
         {/* Calendário mensal */}
         <section className="rounded-xl border bg-card p-4">
