@@ -30,6 +30,7 @@ function RecrutamentoPage() {
 
   const [consultaNickname, setConsultaNickname] = useState("");
   const [consultaGameId, setConsultaGameId] = useState("");
+  const [consultaProtocolo, setConsultaProtocolo] = useState("");
   const [consultaStatus, setConsultaStatus] = useState("");
   const [consultando, setConsultando] = useState(false);
 
