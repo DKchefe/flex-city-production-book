@@ -32,3 +32,6 @@ use the editor.
 ## Livro de Produção
 - Data access goes through the browser Supabase client in `src/lib/livro-dados.ts`, protected by RLS (`is_manager`, `has_role`); why: the app is a single signed-in screen, so no server functions are needed.
 - `/` redirects to `/livro` under `_authenticated/`; sign-in is `/auth`; why: the app has no public page and the session is browser-only.
+
+## Berlin FM bot API
+- External Discord bot reads use `/api/public/berlin-fm-discord` with its dedicated bearer token verified before loading the main Cloud admin client; why: existing RLS remains unchanged and administrative credentials never reach the bot.
